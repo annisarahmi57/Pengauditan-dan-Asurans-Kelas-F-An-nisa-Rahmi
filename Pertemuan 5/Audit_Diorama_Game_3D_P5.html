@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuditDiorama 3D — Simulasi Game Diorama Audit (Pertemuan 5 | An'nisa Rahmi)</title>
+  <style>
+    :root {
+      --bg-page: #f4f1fb;
+      --bg-card: #ffffff;
+      --bg-soft: #ede9fe;
+      --ink: #1e1638;
+      --ink-muted: #5b527a;
+      --accent: #7c3aed;
+      --accent-dark: #5b21b6;
+      --accent-light: #a78bfa;
+      --border: #d8cef2;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --mono: 'Consolas', 'Courier New', monospace;
+      --sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Canonical Educational/Diorama Split Layout (V8 Contract + Soft Lilac Theme) */
+    .viewer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 18px;
+      padding: 18px;
+      min-height: 100vh;
+      max-width: 1520px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .viewer {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+    }
+
+    /* Left 3D Stage */
+    .stage-wrap {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(46, 16, 101, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .stage-header {
+      padding: 12px 18px;
+      background: linear-gradient(90deg, #2b1d52 0%, #4c2a85 100%);
+      color: #f5f3ff;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .stage-header h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .stage-header .sub {
+      font-size: 0.76rem;
+      color: #ddd6fe;
+    }
+    .hud-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .hud-pill {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+    .hud-pill.score { background: #14532d; border-color: #4ade80; color: #bbf7d0; }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 580px;
+      background: #faf8ff;
+      cursor: grab;
+      user-select: none;
+    }
+    .canvas-container:active { cursor: grabbing; }
+    canvas#dioramaCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    canvas.pixelated {
+      image-rendering: pixelated;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #faf8ff;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+    .tool-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn-sm {
+      background: #ffffff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-sm:hover { background: var(--bg-soft); border-color: var(--accent-light); }
+    .btn-sm.active { background: var(--accent); color: #ffffff; border-color: var(--accent-dark); }
+    .gesture-hint {
+      font-family: var(--mono);
+      color: var(--ink-muted);
+      font-size: 0.73rem;
+    }
+
+    /* Right Panel (Game Mission Control + KKP D.100 Readout) */
+    .panel {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(46, 16, 101, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: calc(100vh - 36px);
+      overflow-y: auto;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .panel-head h2 {
+      font-size: 1.05rem;
+      color: var(--ink);
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-soft);
+      color: var(--accent-dark);
+      border: 1px solid #c4b5fd;
+      white-space: nowrap;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      background: #f3effc;
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 7px 6px;
+      border-radius: 7px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--accent-dark);
+      box-shadow: 0 2px 6px rgba(46, 16, 101, 0.12);
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #ede9fe;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7c3aed, #a78bfa);
+      transition: width 0.35s ease;
+    }
+
+    /* Station / Mission Cards */
+    .station-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .station-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: #faf8ff;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .station-item:hover { border-color: var(--accent); background: #f3effc; }
+    .station-item.selected {
+      border-color: var(--accent);
+      background: #ede9fe;
+      box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.18);
+    }
+    .station-item.done { border-left: 4px solid var(--green); }
+    .st-title { font-size: 0.82rem; font-weight: 700; color: var(--ink); }
+    .st-sub { font-size: 0.72rem; color: var(--ink-muted); }
+    .st-status {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .st-pending { background: var(--amber-bg); color: var(--amber); }
+    .st-solved { background: var(--green-bg); color: var(--green); }
+
+    /* Active Mission Inspector & Decision Box */
+    .mission-box {
+      background: #ffffff;
+      border: 1.5px solid var(--accent-light);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mission-box h3 { font-size: 0.9rem; color: var(--accent-dark); }
+    .mission-desc { font-size: 0.8rem; color: #332c4d; line-height: 1.48; }
+    .evidence-card {
+      background: #1b1530;
+      color: #ede9fe;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      line-height: 1.45;
+    }
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: #faf8ff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.78rem;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s;
+      line-height: 1.35;
+    }
+    .choice-btn:hover:not(:disabled) { background: var(--bg-soft); border-color: var(--accent); }
+    .choice-btn.correct { background: var(--green-bg); border-color: var(--green); color: #14532d; font-weight: 700; }
+    .choice-btn.wrong { background: var(--red-bg); border-color: var(--red); color: #7f1d1d; }
+    .feedback-box {
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      display: none;
+    }
+    .feedback-box.ok { display: block; background: var(--green-bg); color: #14532d; border-left: 4px solid var(--green); }
+    .feedback-box.err { display: block; background: var(--red-bg); color: #7f1d1d; border-left: 4px solid var(--red); }
+
+    /* KKP Live Readout Tab */
+    .readout-card {
+      background: #171226;
+      color: #ede9fe;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .r-row { display: flex; justify-content: space-between; gap: 8px; }
+    .r-row.sep { border-top: 1px solid #352b54; padding-top: 6px; margin-top: 2px; }
+    .c-green { color: #4ade80; font-weight: 700; }
+    .c-amber { color: #fbbf24; font-weight: 700; }
+    .c-red { color: #f87171; font-weight: 700; }
+    .c-lilac { color: #c4b5fd; font-weight: 700; }
+
+    .hidden { display: none !important; }
+    .footer-note {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      text-align: center;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+  </style>
+</head>
+<body>
+  <main class="viewer">
+    <!-- LEFT: 3D ROTATABLE DIORAMA STAGE -->
+    <section class="stage-wrap">
+      <div class="stage-header">
+        <div>
+          <h1>🏛️ AUDIT DIORAMA 3D — KOMPLEKS DISTRIBUSI &amp; PENYELESAIAN AUDIT</h1>
+          <div class="sub">Pertemuan 5 (KKP D.100–D.103) | Kontinuitas PT Nusantara Distribusi Utama (P1/P3/P4) &amp; PT Solaria Jaya Utama (P2/P4)</div>
+        </div>
+        <div class="hud-pills">
+          <span class="hud-pill" id="hudMissions">Misi: 0 / 6</span>
+          <span class="hud-pill score" id="hudScore">Skor: 0 / 600</span>
+        </div>
+      </div>
+
+      <div class="canvas-container" id="canvasBox">
+        <canvas id="dioramaCanvas" tabindex="0" aria-label="Diorama 3D Audit Interaktif; seret untuk memutar, gulir untuk zoom, klik stasiun audit"></canvas>
+      </div>
+
+      <div class="stage-toolbar">
+        <div class="tool-group">
+          <button class="btn-sm active" id="btnPlay" onclick="togglePlay()">⏸ Pause</button>
+          <button class="btn-sm" onclick="resetCamera()">↺ Reset Kamera (R)</button>
+          <button class="btn-sm" id="btnAudio" onclick="toggleAudio()">🔊 SFX: ON</button>
+          <span style="color:#a69ec4;">|</span>
+          <button class="btn-sm active" id="presetToon" onclick="setLook('stroked-toon')">Stroked-Toon</button>
+          <button class="btn-sm" id="presetPixel" onclick="setLook('pixel')">Pixel Art</button>
+          <button class="btn-sm" id="presetHybrid" onclick="setLook('pixel-stroke')">Pixel+Stroke</button>
+        </div>
+        <div class="gesture-hint">Drag: Orbit 360° · Scroll: Zoom · Klik Bangunan: Inspeksi Misi</div>
+      </div>
+    </section>
+
+    <!-- RIGHT: GAME MISSION & KKP D.100 CONTROL PANEL -->
+    <aside class="panel" aria-label="Panel Misi Game dan Kertas Kerja D.100">
+      <div class="panel-head">
+        <div>
+          <h2>Misi Lapangan Auditor Senior</h2>
+          <div style="font-size:0.75rem; color:var(--ink-muted);">Penyusun: An'nisa Rahmi (S1 Akuntansi Undip)</div>
+        </div>
+        <span class="badge">KKP D.100–D.103</span>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span>Progres Penyelesaian Audit</span>
+          <span id="progPct">0% (0/6 Misi)</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" id="tabMission" onclick="switchTab('mission')">🎯 Misi Game</button>
+        <button class="tab-btn" id="tabKKP" onclick="switchTab('kkp')">📊 KKP D.101</button>
+        <button class="tab-btn" id="tabOpinion" onclick="switchTab('opinion')">⚖️ Opini SA 700</button>
+      </div>
+
+      <!-- TAB 1: MISI GAME -->
+      <div id="paneMission">
+        <div class="station-list" id="stationList"></div>
+
+        <div class="mission-box" id="missionBox" style="margin-top:12px;">
+          <h3 id="mTitle">Pilih Stasiun di Diorama 3D</h3>
+          <p class="mission-desc" id="mDesc"></p>
+          <div class="evidence-card" id="mEvidence"></div>
+          <div id="mChoices" style="display:flex; flex-direction:column; gap:6px;"></div>
+          <div class="feedback-box" id="mFeedback"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: KKP D.101 LIVE READOUT -->
+      <div id="paneKKP" class="hidden">
+        <div class="readout-card">
+          <div style="color:#a78bfa; font-weight:700; margin-bottom:2px;">PT NUSANTARA DISTRIBUSI UTAMA (31 DES 2023)</div>
+          <div class="r-row"><span>Materialitas PM (5% EBT):</span><span class="c-lilac">Rp 68.500.000</span></div>
+          <div class="r-row"><span>Performance Materiality / TE:</span><span class="c-lilac">Rp 51.375.000</span></div>
+          <div class="r-row"><span>SUM / Trivial Threshold:</span><span>Rp 2.568.750</span></div>
+          <div class="r-row sep"><span>Penjualan Bruto (Audited):</span><span class="c-green" id="kkpSales">Rp 8.450.000.000</span></div>
+          <div class="r-row"><span>Piutang Usaha (Audited):</span><span class="c-green" id="kkpAr">Rp 1.850.000.000</span></div>
+          <div class="r-row"><span>Utang Usaha (Audited):</span><span class="c-amber" id="kkpAp">Rp 1.120.000.000</span></div>
+          <div class="r-row"><span>EBT Audited (Draft 1,37 M):</span><span class="c-lilac" id="kkpEbt">Rp 1.370.000.000</span></div>
+          <div class="r-row sep"><span>AJE Diposting dari Misi:</span><span class="c-amber" id="kkpAjeCount">0 / 5 AJE</span></div>
+          <div class="r-row"><span>Status Neraca WBS (D.103):</span><span class="c-green" id="kkpWbs">SEIMBANG (Rp 0)</span></div>
+        </div>
+
+        <div class="readout-card" style="margin-top:10px;">
+          <div style="color:#38bdf8; font-weight:700; margin-bottom:2px;">PT SOLARIA JAYA UTAMA (31 DES 2024 — P2 &amp; P4)</div>
+          <div class="r-row"><span>Piutang Usaha Gross (Tie-In):</span><span>Rp 12.500.000.000</span></div>
+          <div class="r-row"><span>Total Limit Kredit 4 Cust:</span><span>Rp 3.300.000.000</span></div>
+          <div class="r-row"><span>Eksposur Over-Limit:</span><span class="c-red">Rp 9.200.000.000</span></div>
+          <div class="r-row sep"><span>TOC P2 (n=80, d=3):</span><span class="c-amber">SER 3,75% | CUER 9,41%</span></div>
+          <div class="r-row"><span>Eskalasi MUS P4 (ARIA 5%):</span><span class="c-lilac">n = 87 (+20 unit) | TM 432 jt</span></div>
+          <div class="r-row"><span>Status Sampling SA 530:</span><span class="c-red" id="kkpSolaria">MENUNGGU VERIFIKASI MISI 6</span></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: FORMULASI OPINI SA 700 & RANK -->
+      <div id="paneOpinion" class="hidden">
+        <div class="mission-box">
+          <h3>⚖️ Formulasi Opini Final (SA 450 &amp; SA 700)</h3>
+          <p class="mission-desc" id="opSummary">Selesaikan seluruh 6 misi audit di diorama 3D untuk memvalidasi akumulasi AJE-01 s.d. AJE-05, menerbitkan Management Letter SA 265, dan mengunci opini auditor independen.</p>
+          <div class="readout-card">
+            <div class="r-row"><span>Total Misi Tuntas:</span><span class="c-lilac" id="opMissions">0 / 6</span></div>
+            <div class="r-row"><span>Total Skor Kompetensi:</span><span class="c-green" id="opScore">0 / 600</span></div>
+            <div class="r-row"><span>Peringkat Auditor:</span><span class="c-amber" id="opRank">Junior Associate</span></div>
+            <div class="r-row sep"><span>Opini PT NDU (Jika AJE Disetujui):</span><span class="c-green">WTP (Unmodified)</span></div>
+            <div class="r-row"><span>Opini PT NDU (Jika AJE Ditolak):</span><span class="c-red">Tidak Wajar / WDP</span></div>
+            <div class="r-row"><span>Catatan Khusus (D.101):</span><span class="c-amber">WO-088 Rp 60 jt [Cek]</span></div>
+          </div>
+          <button class="btn-sm active" style="width:100%; padding:9px;" onclick="resetGame()">🔄 Ulangi Simulasi Misi dari Awal</button>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        Diorama Playbook v5.7.0 · 100% Offline HTML5 Canvas 3D Engine · Pengauditan &amp; Asurans 2 (P5)
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIT GAME DATA (SINGLE SOURCE OF TRUTH: PERTEMUAN 1, 2, 3, & 4 -> 5)
+    // =========================================================================
+    const MISSIONS = [
+      {
+        id: 0,
+        code: "ST-1",
+        stationName: "Gerbang Gudang & Truk Pengiriman",
+        shortLabel: "Gudang & BL",
+        refKKP: "A.101 & A.102 / C.101",
+        client: "PT NDU (2023)",
+        pos3D: { x: -5.4, z: -2.2 },
+        color: "#ef4444",
+        title: "Misi 1 — Vouching Sham Sales (INV-9903) & Cutoff (INV-9904)",
+        desc: "Kamu berdiri di gerbang gudang PT NDU pada 31 Des 2023. Truk pengiriman BL-5503 baru bersiap berangkat 4 Jan 2024 (INV-9904 Rp 310 jt), sementara faktur INV-9903 (PT Fiktif Jaya Rp 450 jt) tidak punya Bill of Lading sama sekali.",
+        evidence: "Faktur INV-9903: Rp 450.000.000 | BL: NIHIL (Occurrence Violation)\nFaktur INV-9904: Rp 310.000.000 | BL-5503 Kirim: 04/01/2024 (Cutoff Violation)\nBatas TE / TM PT NDU = Rp 51.375.000",
+        ajeImpact: { sales: -760000000, ar: -760000000, ap: 0, ebt: -760000000, ajeCount: 2 },
+        choices: [
+          { text: "A. Abaikan keduanya karena selisih di bawah Planning Materiality.", ok: false },
+          { text: "B. Terbitkan AJE-01 (Dr Penjualan / Cr Piutang Rp 450 jt) & AJE-02 (Dr Penjualan / Cr Piutang Rp 310 jt).", ok: true },
+          { text: "C. Hanya koreksi INV-9903 saja; INV-9904 tetap diakui di tahun 2023.", ok: false }
+        ],
+        explainOk: "TEPAT (+100 Poin)! Kedua salah saji (total Rp 760 jt) jauh melampaui TE (Rp 51,375 jt). Sesuai PSAK 72 & SA 500, AJE-01 & AJE-02 wajib membalik penjualan fiktif dan prematur.",
+        explainErr: "Kurang tepat. Baik INV-9903 (Rp 450 jt) maupun INV-9904 (Rp 310 jt) masing-masing melampaui TE Rp 51,375 jt dan melanggar PSAK 72 (pengendalian belum berpindah di 2023)."
+      },
+      {
+        id: 1,
+        code: "ST-2",
+        stationName: "Dermaga Terima Barang & Billing ERP",
+        shortLabel: "Billing & AP",
+        refKKP: "A.103 & B.201",
+        client: "PT NDU (2023)",
+        pos3D: { x: 0.0, z: -4.2 },
+        color: "#0284c7",
+        title: "Misi 2 — Tracing Unbilled Shipment (BL-5504) & Unrecorded AP (RR-3168)",
+        desc: "Tracing dokumen pengiriman menemukan BL-5504 (dikirim 29 Des 2023, Rp 180 jt) belum difaktur. Di dermaga penerimaan, barang PO-1090 / RR-3168 (Rp 275 jt, FOB Shipping Point) masuk 31 Des 2023 namun utang baru dicatat Jan 2024.",
+        evidence: "BL-5504 (29/12/2023): Rp 180.000.000 — Belum difaktur (Completeness)\nRR-3168 (31/12/2023, FOB Shipping Point): Rp 275.000.000 — Unrecorded AP",
+        ajeImpact: { sales: 180000000, ar: 180000000, ap: 275000000, ebt: -95000000, ajeCount: 2 },
+        choices: [
+          { text: "A. Terbitkan AJE-03 (Dr Piutang / Cr Penjualan Rp 180 jt) & AJE-04 (Dr COGS / Cr Utang Usaha Rp 275 jt).", ok: true },
+          { text: "B. Tunggu faktur pemasok bulan Januari 2024 agar tidak mengganggu laba 2023.", ok: false },
+          { text: "C. Hanya catat AJE-03 karena menambah pendapatan; abaikan RR-3168.", ok: false }
+        ],
+        explainOk: "TEPAT (+100 Poin)! AJE-03 menjaga asersi Completeness penjualan (+Rp 180 jt), sedangkan AJE-04 mengakui kewajiban & COGS FOB Shipping Point (+Rp 275 jt Utang Usaha).",
+        explainErr: "Keliru. Pada syarat FOB Shipping Point dan barang sudah diterima 31 Des 2023, hak milik & kewajiban sudah timbul pada periode 2023 sehingga wajib diakui via AJE-04."
+      },
+      {
+        id: 2,
+        code: "ST-3",
+        stationName: "Meja Memo Kredit & Penghapusan Piutang",
+        shortLabel: "Retur & WO",
+        refKKP: "A.104 & C.101",
+        client: "PT NDU (2023)",
+        pos3D: { x: 5.4, z: -2.2 },
+        color: "#d97706",
+        title: "Misi 3 — Inspeksi Retur Fiktif (MC-402) & Write-Off (WO-088)",
+        desc: "Di ruang administrasi piutang, ditemukan Memo Kredit MC-402 atas nama PT Bina Sejahtera (Rp 95 jt) tanpa Laporan Penerimaan Barang Retur. Selain itu, WO-088 (Toko Usaha Bersama Rp 60 jt) dihapuskan tanpa otorisasi manajemen.",
+        evidence: "MC-402 (20/12/2023): Rp 95.000.000 | Receiving Report: TIDAK ADA\nWO-088 (31/12/2023): Rp 60.000.000 | Otorisasi Direksi: TIDAK ADA [PERLU DICEK]",
+        ajeImpact: { sales: 0, ar: 95000000, ap: 0, ebt: 95000000, ajeCount: 1 },
+        choices: [
+          { text: "A. Setujui MC-402 & WO-088 karena mengurangi risiko piutang macet.", ok: false },
+          { text: "B. Terbitkan AJE-05 (Dr Piutang / Cr Retur Penjualan Rp 95 jt) & catat WO-088 Rp 60 jt sebagai temuan investigasi otorisasi.", ok: true },
+          { text: "C. Hapuskan seluruh saldo PT Bina Sejahtera ke Beban Kerugian Piutang.", ok: false }
+        ],
+        explainOk: "TEPAT (+100 Poin)! AJE-05 membatalkan retur fiktif Rp 95 jt (menaikkan EBT +Rp 95 jt & Piutang +Rp 95 jt), sementara WO-088 Rp 60 jt dicatat pada daftar tindak lanjut SA 265/450.",
+        explainErr: "Belum tepat. Retur penjualan tanpa bukti fisik penerimaan barang melanggar asersi Occurrence & Authorization dan sering digunakan untuk menutupi penggelapan kas."
+      },
+      {
+        id: 3,
+        code: "ST-4",
+        stationName: "Loket Kasir & Brankas (Sdri. Rina)",
+        shortLabel: "Kasir & Lapping",
+        refKKP: "SA 240 / SA 315 / D.102",
+        client: "PT NDU (2023)",
+        pos3D: { x: -4.2, z: 3.4 },
+        color: "#7c3aed",
+        title: "Misi 4 — Bongkar Skema Lapping & Kelemahan Segregation of Duties",
+        desc: "Di loket kasir, Sdri. Rina memegang 3 fungsi sekaligus: menerima kas pelanggan, mencatat buku pembantu piutang, dan menyusun rekonsiliasi bank. Setoran Pelanggan B (Rp 210 jt) dipakai menutupi pelunasan Pelanggan A (CR-1102 Rp 85 jt; saldo terpengaruh Rp 120 jt).",
+        evidence: "Perangkapan Tugas: Kustodi Kas + Pembukuan A/R + Rekonsiliasi Bank\nIndikasi Fraud: Lapping Piutang (Pelanggan A Rp 120 jt vs Pelanggan B Rp 210 jt)",
+        ajeImpact: { sales: 0, ar: 0, ap: 0, ebt: 0, ajeCount: 0 },
+        choices: [
+          { text: "A. Terbitkan rekomendasi Management Letter (SA 265) pemisahan tugas, jalankan Proof of Cash Receipts, & kirim konfirmasi positif SA 505.", ok: true },
+          { text: "B. Cukup tegur lisan Sdri. Rina dan pertahankan Control Risk pada tingkat Low.", ok: false },
+          { text: "C. Kirim konfirmasi negatif saja karena saldo piutang sudah tie-in ke Buku Besar.", ok: false }
+        ],
+        explainOk: "TEPAT (+100 Poin)! Kelemahan SoD ini adalah Material Weakness (SA 265) & Fraud Risk (SA 240). Wajib dilakukan Proof of Cash Receipts, konfirmasi positif (SA 505), dan pemisahan tugas segera.",
+        explainErr: "Risiko fraud tinggi! Konfirmasi negatif dan teguran lisan tidak memadai untuk membuktikan skema lapping."
+      },
+      {
+        id: 4,
+        code: "ST-5",
+        stationName: "Ruang Kontroler — PT Solaria Jaya Utama",
+        shortLabel: "Sampling P2",
+        refKKP: "SA 530 / C.102",
+        client: "PT Solaria (2024)",
+        pos3D: { x: 4.2, z: 3.4 },
+        color: "#0f766e",
+        title: "Misi 5 — Dilema Replace Sampel & Evaluasi CUER (PT Solaria)",
+        desc: "Berpindah ke sayap audit PT Solaria Jaya Utama (2024). Dari n=80 sampel (N=5.760, TER 6,0%, ARO 5%), ditemukan d=3 deviasi (INV-2024-00801/802 tanpa paraf kredit & INV-2024-00803 tanpa Surat Jalan). Kontroler meminta mengganti 3 sampel itu.",
+        evidence: "SER = 3/80 = 3,75% | CUER (ARO 5%) = 9,41% > TER 6,0%\n4 Pelanggan Over-Limit: AR Rp 12,5 M vs Total Limit Rp 3,3 M (+Rp 9,2 M)",
+        ajeImpact: { sales: 0, ar: 0, ap: 0, ebt: 0, ajeCount: 0 },
+        choices: [
+          { text: "A. Setujui penggantian 3 sampel karena staf kredit sedang cuti melahirkan.", ok: false },
+          { text: "B. Terima pengendalian karena SER (3,75%) masih lebih kecil daripada TER (6,0%).", ok: false },
+          { text: "C. TOLAK replace sampel (SA 530), nyatakan pengendalian tidak efektif (CUER 9,41% > TER 6,0%), & perluas MUS ke ARIA 5% (n=87).", ok: true }
+        ],
+        explainOk: "TEPAT (+100 Poin)! Mengganti sampel menciptakan bias & Non-Sampling Risk. Karena CUER 9,41% > TER 6,0%, Control Risk naik ke High dan sampel MUS P4 diekskalasi dari 67 ke 87 unit!",
+        explainErr: "Salah! SER (3,75%) belum memperhitungkan Allowance for Sampling Risk. CUER (9,41%) melampaui TER (6,0%), dan mengganti sampel melanggar SA 530."
+      },
+      {
+        id: 5,
+        code: "ST-6",
+        stationName: "Kantor Partner KAP — Finalisasi KKP D.100",
+        shortLabel: "Partner KAP",
+        refKKP: "D.100 & D.103 / SA 700",
+        client: "Konsolidasi P1–P5",
+        pos3D: { x: 0.0, z: 0.2 },
+        color: "#5b21b6",
+        title: "Misi 6 — Review Partner, Tie-In WBS/WPL, & Formulasi Opini SA 700",
+        desc: "Tahap penyelesaian audit di meja Partner KAP. Seluruh AJE-01 s.d. AJE-05 PT NDU (Debet=Kredit Rp 1,31 M) telah direkonsiliasi: EBT Audited Rp 610 jt (overstated Rp 760 jt > PM Rp 68,5 jt) dan Neraca Audited seimbang Rp 4,59 M.",
+        evidence: "Overstatement Laba PT NDU: Rp 760.000.000 (> 11× PM Rp 68,5 jt)\nWBS Audited: Aset Rp 4.590.000.000 = Liabilitas & Ekuitas Rp 4.590.000.000",
+        ajeImpact: { sales: 0, ar: 0, ap: 0, ebt: 0, ajeCount: 0 },
+        choices: [
+          { text: "A. Terbitkan WTP tanpa syarat meskipun manajemen menolak membukukan AJE-01 s.d. AJE-05.", ok: false },
+          { text: "B. Terbitkan Opini WTP (Unmodified) JIKA manajemen menyetujui AJE-01 s.d. AJE-05; atau Opini Modifikasi (Tidak Wajar/WDP) jika menolak.", ok: true },
+          { text: "C. Terbitkan Disclaimer of Opinion karena jumlah pelanggan kurang dari sepuluh.", ok: false }
+        ],
+        explainOk: "SEMPURNA (+100 Poin)! KKP D.100–D.103 tuntas! Formulasi opini sesuai SA 700 & SA 705 telah dikunci secara tepat.",
+        explainErr: "Salah saji Rp 760 jt (> 11 kali PM Rp 68,5 jt) bersifat sangat material dan pervasif sehingga tidak mungkin WTP bila manajemen menolak AJE."
+      }
+    ];
+
+    // Game State
+    const solved = new Set();
+    let totalScore = 0;
+    let selectedMissionId = 0;
+    let audioOn = true;
+    let isPlaying = true;
+    let lookPreset = 'stroked-toon'; // 'stroked-toon' | 'pixel' | 'pixel-stroke'
+    let simTime = 0;
+
+    // Camera Orbit State (Deterministic Hero Pose: Azimuth 45°, Elevation 33°)
+    const HERO_CAM = { yaw: Math.PI / 4, pitch: 0.56, zoom: 1.0 };
+    let cam = { ...HERO_CAM };
+    let dragging = false;
+    let dragMoved = false;
+    let lastMouse = { x: 0, y: 0 };
+
+    // Audio Synthesizer (Web Audio API — zero external assets)
+    let audioCtx = null;
+    function beep(freq, dur = 0.08, type = 'triangle') {
+      if (!audioOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. PROCEDURAL 3D ISOMETRIC DIORAMA ENGINE (PURE HTML5 CANVAS, 100% OFFLINE)
+    // =========================================================================
+    const canvas = document.getElementById('dioramaCanvas');
+    const ctx = canvas.getContext('2d');
+    let hitBoxes = []; // Projected screen coordinates for clickable stations
+
+    function resizeCanvas() {
+      const box = document.getElementById('canvasBox');
+      const scale = (lookPreset === 'pixel' || lookPreset === 'pixel-stroke') ? 0.42 : Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(240, Math.floor(box.clientWidth * scale));
+      canvas.height = Math.max(180, Math.floor(box.clientHeight * scale));
+      canvas.classList.toggle('pixelated', lookPreset !== 'stroked-toon');
+    }
+
+    function project3D(x, y, z) {
+      // Rotate around Y (yaw), then around X (pitch)
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+
+      const rx = x * cy - z * sy;
+      const rz = x * sy + z * cy;
+      const ry = y * cp - rz * sp;
+      const depth = y * sp + rz * cp;
+
+      const baseScale = Math.min(canvas.width, canvas.height) * 0.056 * cam.zoom;
+      const sx = canvas.width * 0.5 + rx * baseScale;
+      const sy2 = canvas.height * 0.56 - ry * baseScale;
+      return { x: sx, y: sy2, depth };
+    }
+
+    // Collect drawable 3D faces with painter's algorithm sorting
+    let renderQueue = [];
+
+    function pushQuad(pts3D, fill, stroke = '#221c35', lineW = 1.2) {
+      const proj = pts3D.map(p => project3D(p[0], p[1], p[2]));
+      const avgDepth = proj.reduce((a, b) => a + b.depth, 0) / proj.length;
+      renderQueue.push({ type: 'poly', proj, fill, stroke, lineW, depth: avgDepth });
+    }
+
+    function pushBox(cx, baseY, cz, w, h, d, colors, stroke = '#221c35') {
+      const x0 = cx - w / 2, x1 = cx + w / 2;
+      const y0 = baseY, y1 = baseY + h;
+      const z0 = cz - d / 2, z1 = cz + d / 2;
+
+      // Top face
+      pushQuad([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], colors.top, stroke);
+      // Four side faces (painter's sort handles visibility cleanly; culling back faces avoids overdraw)
+      const faces = [
+        { pts: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], c: colors.front, n: [0, 0, 1] },
+        { pts: [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], c: colors.back || colors.side, n: [0, 0, -1] },
+        { pts: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], c: colors.side, n: [1, 0, 0] },
+        { pts: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], c: colors.left || colors.front, n: [-1, 0, 0] }
+      ];
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      faces.forEach(f => {
+        // Transformed normal Z toward viewer (+Z in view space after yaw)
+        const nz = f.n[0] * sy + f.n[2] * cy;
+        if (nz > -0.15) {
+          pushQuad(f.pts, f.c, stroke);
+        }
+      });
+    }
+
+    function pushPerson(x, y, z, shirtColor, hairColor, phaseOffset, isWalking = false) {
+      const bob = isWalking ? Math.abs(Math.sin(simTime * 5 + phaseOffset)) * 0.14 : Math.sin(simTime * 2.2 + phaseOffset) * 0.04;
+      const legSwing = isWalking ? Math.sin(simTime * 5 + phaseOffset) * 0.12 : 0;
+      // Contact shadow
+      pushQuad([[x - 0.35, y + 0.02, z - 0.35], [x + 0.35, y + 0.02, z - 0.35], [x + 0.35, y + 0.02, z + 0.35], [x - 0.35, y + 0.02, z + 0.35]], 'rgba(30,22,56,0.22)', 'transparent', 0);
+      // Legs
+      pushBox(x - 0.11, y, z + legSwing, 0.16, 0.45, 0.18, { top: '#334155', front: '#1e293b', side: '#0f172a' });
+      pushBox(x + 0.11, y, z - legSwing, 0.16, 0.45, 0.18, { top: '#334155', front: '#1e293b', side: '#0f172a' });
+      // Torso
+      pushBox(x, y + 0.45 + bob, z, 0.44, 0.56, 0.28, { top: shirtColor, front: shirtColor, side: '#1e1b4b' });
+      // Head
+      pushBox(x, y + 1.02 + bob, z, 0.34, 0.34, 0.34, { top: hairColor, front: '#fcd3b6', side: '#f3bfa0' });
+    }
+
+    function pushTruck(x, y, z) {
+      // Delivery Truck BL-5503 (moves gently back and forth near warehouse gate)
+      // Shadow
+      pushQuad([[x - 1.3, y + 0.02, z - 0.7], [x + 1.3, y + 0.02, z - 0.7], [x + 1.3, y + 0.02, z + 0.7], [x - 1.3, y + 0.02, z + 0.7]], 'rgba(20,16,36,0.24)', 'transparent', 0);
+      // Cargo box
+      pushBox(x - 0.35, y + 0.32, z, 1.7, 1.15, 1.1, { top: '#fef3c7', front: '#f59e0b', side: '#d97706' });
+      // Cab
+      pushBox(x + 0.85, y + 0.32, z, 0.72, 0.88, 1.04, { top: '#93c5fd', front: '#3b82f6', side: '#1d4ed8' });
+      // Wheels
+      [-0.85, 0.85].forEach(wx => {
+        pushBox(x + wx, y, z + 0.48, 0.36, 0.36, 0.18, { top: '#334155', front: '#0f172a', side: '#020617' });
+        pushBox(x + wx, y, z - 0.48, 0.36, 0.36, 0.18, { top: '#334155', front: '#0f172a', side: '#020617' });
+      });
+    }
+
+    function buildScene() {
+      renderQueue = [];
+      hitBoxes = [];
+
+      // 1. Base Slab (16 x 12 diorama cut-out slab — clean paper backdrop)
+      pushBox(0, -0.55, 0, 15.6, 0.55, 11.8, {
+        top: '#ebe6f7',
+        front: '#bfb3de',
+        side: '#9e8ec7',
+        left: '#b0a2d4',
+        back: '#9e8ec7'
+      }, '#52457a');
+
+      // Asphalt service road & plaza paving tiles
+      pushQuad([[-7.6, 0.01, -0.4], [7.6, 0.01, -0.4], [7.6, 0.01, 1.4], [-7.6, 0.01, 1.4]], '#cfc7e6', '#b8add6', 0.8);
+      pushQuad([[-1.6, 0.01, -5.6], [1.6, 0.01, -5.6], [1.6, 0.01, 5.6], [-1.6, 0.01, 5.6]], '#d9d2ed', '#b8add6', 0.8);
+
+      // Decorative trees / planters at corners
+      [[-6.8, -4.8], [6.8, -4.8], [-6.8, 4.8], [6.8, 4.8]].forEach(([tx, tz], idx) => {
+        pushBox(tx, 0, tz, 0.8, 0.35, 0.8, { top: '#a78bfa', front: '#7c3aed', side: '#5b21b6' });
+        pushBox(tx, 0.35, tz, 0.24, 0.75, 0.24, { top: '#92400e', front: '#78350f', side: '#451a03' });
+        const sway = Math.sin(simTime * 1.8 + idx) * 0.05;
+        pushBox(tx + sway, 1.05, tz, 0.95, 0.95, 0.95, { top: '#6ee7b7', front: '#10b981', side: '#047857' });
+      });
+
+      // 2. SIX AUDIT STATIONS (Buildings / Desks with distinct silhouettes)
+      const stationsConfig = [
+        // ST-1: Warehouse & Cutoff Gate (Red roof, loading bay)
+        { id: 0, x: -5.4, z: -2.2, w: 3.1, h: 2.3, d: 2.6, top: '#fca5a5', front: '#ef4444', side: '#b91c1c', roof: '#991b1b' },
+        // ST-2: ERP Billing & Receiving Hub (Blue tower + server antenna)
+        { id: 1, x: 0.0, z: -4.2, w: 3.2, h: 2.5, d: 2.2, top: '#7dd3fc', front: '#0284c7', side: '#0369a1', roof: '#075985' },
+        // ST-3: Credit Memo & Write-off Archive (Amber building)
+        { id: 2, x: 5.4, z: -2.2, w: 3.0, h: 2.1, d: 2.5, top: '#fde68a', front: '#f59e0b', side: '#b45309', roof: '#92400e' },
+        // ST-4: Cashier & Lapping Vault (Soft Lilac/Violet building)
+        { id: 3, x: -4.2, z: 3.4, w: 2.9, h: 2.0, d: 2.4, top: '#ddd6fe', front: '#8b5cf6', side: '#6d28d9', roof: '#4c1d95' },
+        // ST-5: PT Solaria Sampling Wing (Teal modern office)
+        { id: 4, x: 4.2, z: 3.4, w: 3.1, h: 2.2, d: 2.4, top: '#99f6e4', front: '#14b8a6', side: '#0f766e', roof: '#115e59' },
+        // ST-6: Central KAP Audit Partner Pavilion (Deep Plum Monumental Core)
+        { id: 5, x: 0.0, z: 0.2, w: 2.5, h: 2.75, d: 2.3, top: '#c4b5fd', front: '#6d28d9', side: '#4c1d95', roof: '#2e1065' }
+      ];
+
+      stationsConfig.forEach(st => {
+        const isSel = (selectedMissionId === st.id);
+        const isDone = solved.has(st.id);
+        const lift = isSel ? 0.14 + Math.sin(simTime * 5) * 0.06 : 0;
+
+        // Foundation Plinth
+        pushBox(st.x, 0, st.z, st.w + 0.35, 0.24, st.d + 0.35, {
+          top: isDone ? '#86efac' : (isSel ? '#c4b5fd' : '#e2dff2'),
+          front: isDone ? '#22c55e' : '#9f94c4',
+          side: isDone ? '#15803d' : '#7b6fa3'
+        });
+
+        // Main Building Body
+        pushBox(st.x, 0.24 + lift, st.z, st.w, st.h, st.d, {
+          top: st.top,
+          front: st.front,
+          side: st.side
+        }, isSel ? '#fef08a' : '#221c35');
+
+        // Roof Parapet Cap
+        pushBox(st.x, 0.24 + st.h + lift, st.z, st.w * 0.86, 0.22, st.d * 0.86, {
+          top: st.roof,
+          front: st.side,
+          side: '#1e1638'
+        });
+
+        // Floating Status Beacon Crystal above each building
+        const beaconY = st.h + 0.85 + lift + Math.sin(simTime * 3.5 + st.id) * 0.14;
+        const bColor = isDone ? '#22c55e' : (isSel ? '#fbbf24' : '#f43f5e');
+        pushBox(st.x, beaconY, st.z, 0.38, 0.38, 0.38, {
+          top: isDone ? '#bbf7d0' : '#fef08a',
+          front: bColor,
+          side: '#1e1638'
+        });
+
+        // Record clickable hitbox around building center
+        const pCenter = project3D(st.x, st.h * 0.65, st.z);
+        const pTop = project3D(st.x, beaconY + 0.55, st.z);
+        hitBoxes.push({ id: st.id, x: pCenter.x, y: pCenter.y, labelX: pTop.x, labelY: pTop.y, r: 44 * cam.zoom });
+      });
+
+      // 3. ANIMATED ACTORS & VEHICLES (Deterministic Functions of simTime)
+      // Delivery Truck BL-5503 idling/rolling slowly outside Warehouse (ST-1)
+      const truckX = -3.4 + Math.sin(simTime * 0.8) * 1.1;
+      pushTruck(truckX, 0.02, 0.55);
+
+      // Senior Auditor (An'nisa Rahmi — Lilac blazer) walking near selected station
+      const activeSt = MISSIONS[selectedMissionId].pos3D;
+      const audAngle = simTime * 1.1;
+      pushPerson(activeSt.x + Math.cos(audAngle) * 1.65, 0.02, activeSt.z + Math.sin(audAngle) * 1.55, '#a78bfa', '#1e1b4b', 0, true);
+
+      // Cashier Sdri. Rina outside Cashier Booth (ST-4)
+      pushPerson(-2.2, 0.02, 3.6, '#f472b6', '#312e81', 1.5, false);
+
+      // Warehouse Staff near ST-1
+      pushPerson(-5.4, 0.02, -0.35, '#fbbf24', '#451a03', 3.1, false);
+
+      // Controller PT Solaria near ST-5
+      pushPerson(2.2, 0.02, 3.6, '#14b8a6', '#0f172a', 4.5, false);
+    }
+
+    function renderFrame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Clean paper backdrop (subtle soft gradient in stroked-toon, flat crisp paper in pixel)
+      if (lookPreset === 'stroked-toon') {
+        const grd = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grd.addColorStop(0, '#f8f5ff');
+        grd.addColorStop(1, '#ede8fa');
+        ctx.fillStyle = grd;
+      } else {
+        ctx.fillStyle = '#faf8ff';
+      }
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      buildScene();
+
+      // Painter's algorithm sort: back-to-front (smaller depth first)
+      renderQueue.sort((a, b) => a.depth - b.depth);
+
+      for (const item of renderQueue) {
+        ctx.beginPath();
+        ctx.moveTo(item.proj[0].x, item.proj[0].y);
+        for (let i = 1; i < item.proj.length; i++) {
+          ctx.lineTo(item.proj[i].x, item.proj[i].y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = item.fill;
+        ctx.fill();
+        if (item.stroke && item.stroke !== 'transparent') {
+          ctx.strokeStyle = item.stroke;
+          ctx.lineWidth = (lookPreset === 'pixel') ? 0.9 : item.lineW;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+      }
+
+      // Draw crisp station tags above beacons
+      const fontScale = (lookPreset === 'stroked-toon') ? 1 : 0.45;
+      ctx.font = `700 ${Math.round(11 * fontScale)}px 'Segoe UI', sans-serif`;
+      ctx.textAlign = 'center';
+      hitBoxes.forEach(hb => {
+        const m = MISSIONS[hb.id];
+        const isDone = solved.has(hb.id);
+        const isSel = selectedMissionId === hb.id;
+        const text = `${m.code}: ${m.shortLabel}${isDone ? ' ✓' : ''}`;
+        const tw = ctx.measureText(text).width + 12 * fontScale;
+        const th = 19 * fontScale;
+        const bx = hb.labelX - tw / 2;
+        const by = hb.labelY - th - 4 * fontScale;
+
+        ctx.fillStyle = isDone ? '#14532d' : (isSel ? '#5b21b6' : 'rgba(30, 22, 56, 0.86)');
+        ctx.beginPath();
+        ctx.roundRect(bx, by, tw, th, 4 * fontScale);
+        ctx.fill();
+        ctx.strokeStyle = isSel ? '#fde047' : '#c4b5fd';
+        ctx.lineWidth = 1 * fontScale;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(text, hb.labelX, by + th * 0.72);
+      });
+    }
+
+    let lastTs = 0;
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min((ts - lastTs) / 1000, 0.05);
+      lastTs = ts;
+      if (isPlaying) simTime += dt;
+      renderFrame();
+      requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // 3. INTERACTIVE CAMERA ORBIT, ZOOM, CLICK PICKING & UI LOGIC
+    // =========================================================================
+    canvas.addEventListener('pointerdown', e => {
+      dragging = true;
+      dragMoved = false;
+      lastMouse = { x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - lastMouse.x;
+      const dy = e.clientY - lastMouse.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) dragMoved = true;
+      cam.yaw += dx * 0.008;
+      cam.pitch = Math.max(0.24, Math.min(1.12, cam.pitch + dy * 0.006));
+      lastMouse = { x: e.clientX, y: e.clientY };
+    });
+
+    canvas.addEventListener('pointerup', e => {
+      dragging = false;
+      if (!dragMoved) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const mx = (e.clientX - rect.left) * scaleX;
+        const my = (e.clientY - rect.top) * scaleY;
+        let best = null, bestDist = Infinity;
+        hitBoxes.forEach(hb => {
+          const d = Math.hypot(mx - hb.x, my - hb.y);
+          if (d < hb.r * (scaleX) && d < bestDist) {
+            best = hb.id;
+            bestDist = d;
+          }
+        });
+        if (best !== null) {
+          beep(520, 0.05);
+          selectMission(best);
+          switchTab('mission');
+        }
+      }
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      cam.zoom = Math.max(0.65, Math.min(1.65, cam.zoom - e.deltaY * 0.0008));
+    }, { passive: false });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'r' || e.key === 'R') resetCamera();
+      if (e.key === 'ArrowLeft') cam.yaw -= 0.12;
+      if (e.key === 'ArrowRight') cam.yaw += 0.12;
+    });
+
+    function resetCamera() {
+      beep(420, 0.05);
+      cam = { ...HERO_CAM };
+    }
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      document.getElementById('btnPlay').innerText = isPlaying ? '⏸ Pause' : '▶ Play';
+      document.getElementById('btnPlay').classList.toggle('active', isPlaying);
+    }
+    function toggleAudio() {
+      audioOn = !audioOn;
+      document.getElementById('btnAudio').innerText = audioOn ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+    }
+    function setLook(preset) {
+      lookPreset = preset;
+      document.getElementById('presetToon').classList.toggle('active', preset === 'stroked-toon');
+      document.getElementById('presetPixel').classList.toggle('active', preset === 'pixel');
+      document.getElementById('presetHybrid').classList.toggle('active', preset === 'pixel-stroke');
+      resizeCanvas();
+      beep(620, 0.05);
+    }
+
+    function switchTab(t) {
+      document.getElementById('tabMission').classList.toggle('active', t === 'mission');
+      document.getElementById('tabKKP').classList.toggle('active', t === 'kkp');
+      document.getElementById('tabOpinion').classList.toggle('active', t === 'opinion');
+      document.getElementById('paneMission').classList.toggle('hidden', t !== 'mission');
+      document.getElementById('paneKKP').classList.toggle('hidden', t !== 'kkp');
+      document.getElementById('paneOpinion').classList.toggle('hidden', t !== 'opinion');
+    }
+
+    function renderStationList() {
+      const container = document.getElementById('stationList');
+      container.innerHTML = MISSIONS.map(m => {
+        const isDone = solved.has(m.id);
+        const isSel = selectedMissionId === m.id;
+        return `
+          <div class="station-item ${isSel ? 'selected' : ''} ${isDone ? 'done' : ''}" onclick="selectMission(${m.id})">
+            <div>
+              <div class="st-title">${m.code} · ${m.stationName}</div>
+              <div class="st-sub">${m.client} | Ref: ${m.refKKP}</div>
+            </div>
+            <span class="st-status ${isDone ? 'st-solved' : 'st-pending'}">${isDone ? 'SELESAI ✓' : 'INSPEKSI'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectMission(id) {
+      selectedMissionId = id;
+      renderStationList();
+      const m = MISSIONS[id];
+      document.getElementById('mTitle').innerText = m.title;
+      document.getElementById('mDesc').innerText = m.desc;
+      document.getElementById('mEvidence').innerText = m.evidence;
+
+      const isDone = solved.has(id);
+      const choicesEl = document.getElementById('mChoices');
+      choicesEl.innerHTML = m.choices.map((ch, idx) => `
+        <button class="choice-btn ${isDone && ch.ok ? 'correct' : ''}" ${isDone ? 'disabled' : ''} onclick="submitChoice(${id}, ${idx}, this)">
+          ${ch.text}
+        </button>
+      `).join('');
+
+      const fb = document.getElementById('mFeedback');
+      if (isDone) {
+        fb.className = 'feedback-box ok';
+        fb.innerText = m.explainOk;
+      } else {
+        fb.className = 'feedback-box';
+        fb.innerText = '';
+      }
+    }
+
+    function submitChoice(mId, cIdx, btnEl) {
+      const m = MISSIONS[mId];
+      const ch = m.choices[cIdx];
+      const fb = document.getElementById('mFeedback');
+
+      if (ch.ok) {
+        beep(880, 0.12, 'sine');
+        solved.add(mId);
+        totalScore += 100;
+        btnEl.classList.add('correct');
+        fb.className = 'feedback-box ok';
+        fb.innerText = m.explainOk;
+        updateHUDandKKP();
+        selectMission(mId);
+      } else {
+        beep(190, 0.15, 'sawtooth');
+        btnEl.classList.add('wrong');
+        fb.className = 'feedback-box err';
+        fb.innerText = m.explainErr;
+      }
+    }
+
+    function fmtRp(n) {
+      return "Rp " + Math.abs(n).toLocaleString('id-ID');
+    }
+
+    function updateHUDandKKP() {
+      const count = solved.size;
+      const pct = Math.round((count / MISSIONS.length) * 100);
+      document.getElementById('hudMissions').innerText = `Misi: ${count} / 6`;
+      document.getElementById('hudScore').innerText = `Skor: ${totalScore} / 600`;
+      document.getElementById('progPct').innerText = `${pct}% (${count}/6 Misi)`;
+      document.getElementById('progFill').style.width = `${pct}%`;
+
+      // Dynamic KKP D.101 recalculation based on completed missions
+      let sales = 8450000000, ar = 1850000000, ap = 1120000000, ebt = 1370000000, ajeN = 0;
+      solved.forEach(id => {
+        const imp = MISSIONS[id].ajeImpact;
+        sales += imp.sales;
+        ar += imp.ar;
+        ap += imp.ap;
+        ebt += imp.ebt;
+        ajeN += imp.ajeCount;
+      });
+      document.getElementById('kkpSales').innerText = fmtRp(sales);
+      document.getElementById('kkpAr').innerText = fmtRp(ar);
+      document.getElementById('kkpAp').innerText = fmtRp(ap);
+      document.getElementById('kkpEbt').innerText = fmtRp(ebt);
+      document.getElementById('kkpAjeCount').innerText = `${ajeN} / 5 AJE`;
+      document.getElementById('kkpWbs').innerText = ajeN === 5 ? "SEIMBANG Rp 4,59 M ✓" : "PROSES REKONSILIASI";
+      document.getElementById('kkpSolaria').innerText = solved.has(4) ? "TERVERIFIKASI — ESKALASI TDB ✓" : "MENUNGGU VERIFIKASI MISI 5";
+
+      // Opinion Tab
+      document.getElementById('opMissions').innerText = `${count} / 6`;
+      document.getElementById('opScore').innerText = `${totalScore} / 600`;
+      let rank = "Junior Associate";
+      if (count === 6) rank = "⭐⭐⭐ Engagement Partner (Lulus Sempurna)";
+      else if (count >= 4) rank = "⭐⭐ Senior Auditor";
+      else if (count >= 2) rank = "⭐ Audit Associate";
+      document.getElementById('opRank').innerText = rank;
+      if (count === 6) {
+        document.getElementById('opSummary').innerText = "SELAMAT! Seluruh 6 misi audit di Diorama 3D telah diselesaikan. KKP D.100–D.103 PT NDU (Audited EBT Rp 610 jt, Neraca Rp 4,59 M seimbang) dan Eskalasi Sampling PT Solaria (CUER 9,41%, MUS n=87) telah divalidasi 100%.";
+      }
+    }
+
+    function resetGame() {
+      solved.clear();
+      totalScore = 0;
+      beep(320, 0.08);
+      updateHUDandKKP();
+      selectMission(0);
+      switchTab('mission');
+    }
+
+    // Expose deterministic QA handle per Diorama v5.7.0 contract
+    window.__diorama = {
+      freeze(t) { isPlaying = false; simTime = t; renderFrame(); },
+      resetCamera
+    };
+    window.__dioramaReady = true;
+
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = () => {
+      resizeCanvas();
+      selectMission(0);
+      updateHUDandKKP();
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>

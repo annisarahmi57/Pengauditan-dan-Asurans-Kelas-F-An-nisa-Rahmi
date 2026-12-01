@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arsitektur Audit Sampling: Pengujian Rinci Saldo (Bab 17) — PT NDU & PT Solaria</title>
+  <style>
+    :root {
+      --bg: #faf8ff;
+      --surface: #ffffff;
+      --surface-low: #f4f0fc;
+      --surface-high: #e9e1fa;
+      --ink: #1b1630;
+      --ink-muted: #584f75;
+      --outline: #a697d1;
+      --outline-soft: #dcd3f5;
+      --primary: #6d28d9;
+      --primary-hover: #5b21b6;
+      --primary-soft: #ede9fe;
+      --secondary: #4338ca;
+      --teal: #0f766e;
+      --positive: #15803d;
+      --positive-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --error: #dc2626;
+      --error-bg: #fee2e2;
+      --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Consolas', 'Courier New', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.55;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header Masthead */
+    header {
+      border-bottom: 1.5px solid var(--outline-soft);
+      padding-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 14px;
+    }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .eyebrow-dot { width: 10px; height: 10px; background: var(--primary); display: inline-block; }
+    .badge-chip {
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-weight: 700;
+      border: 1px solid #c4b5fd;
+    }
+    h1.display-title {
+      font-size: clamp(1.5rem, 2.2vw, 2.05rem);
+      font-weight: 400;
+      line-height: 1.18;
+      color: var(--ink);
+    }
+    h1.display-title strong {
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .subtitle {
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+      max-width: 820px;
+      margin-top: 5px;
+    }
+    .kpi-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .kpi-chip {
+      background: var(--surface);
+      border: 1px solid var(--outline-soft);
+      border-left: 3px solid var(--primary);
+      padding: 6px 12px;
+      border-radius: 4px;
+    }
+    .kpi-chip .lbl {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      letter-spacing: 0.07em;
+    }
+    .kpi-chip .val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Navigation Tabs */
+    nav.tabs {
+      display: flex;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--outline-soft);
+      gap: 4px;
+    }
+    .nav-tab {
+      padding: 10px 15px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .nav-tab:hover { color: var(--ink); background: var(--surface-low); }
+    .nav-tab.is-active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: var(--surface);
+    }
+
+    /* Cards & Layers */
+    .layer {
+      background: var(--surface);
+      border: 1px solid var(--outline-soft);
+      border-radius: 6px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(46, 16, 101, 0.04);
+    }
+    .layer-nested {
+      background: var(--surface-low);
+      border: 1px solid var(--outline-soft);
+      border-radius: 5px;
+      padding: 12px;
+    }
+    .formula-box {
+      font-family: var(--font-mono);
+      background: var(--surface-low);
+      border-left: 3.5px solid var(--primary);
+      padding: 9px 12px;
+      font-size: 12.5px;
+      color: #3b0764;
+      border-radius: 0 4px 4px 0;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .section-head h2 { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+
+    /* Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-12 { display: grid; grid-template-columns: 5fr 7fr; gap: 18px; }
+    .grid-12-rev { display: grid; grid-template-columns: 7fr 5fr; gap: 18px; }
+    @media (max-width: 900px) {
+      .grid-3, .grid-2, .grid-12, .grid-12-rev { grid-template-columns: 1fr; }
+    }
+
+    /* Interactive SVG Diagram */
+    .svg-wrap { overflow-x: auto; }
+    .arch-node { cursor: pointer; transition: transform 0.15s ease, filter 0.15s ease; }
+    .arch-node:hover { filter: drop-shadow(0 3px 6px rgba(109, 40, 217, 0.25)); }
+    @keyframes dashflow { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+    .wire-animated { stroke-dasharray: 6 3; animation: dashflow 1.2s linear infinite; }
+    .wire-feedback { stroke-dasharray: 4 4; animation: dashflow 2s linear infinite reverse; }
+
+    /* Buttons & Inputs */
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      color: var(--ink);
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--surface-high); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-muted); font-weight: 600; }
+    .field input, .field select {
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      border: 1px solid var(--outline-soft);
+      border-bottom: 2px solid var(--outline);
+      background: var(--surface-low);
+      color: var(--ink);
+      border-radius: 3px;
+    }
+
+    /* Tables */
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    table.carbon-table th {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--surface-high);
+      color: #3b0764;
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1.5px solid var(--outline);
+    }
+    table.carbon-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--outline-soft);
+      vertical-align: top;
+    }
+    table.carbon-table tr:nth-child(even) td { background: #fcfaff; }
+    table.carbon-table tr:hover td { background: var(--primary-soft); }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 3px;
+    }
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .status-ok { background: var(--positive-bg); color: var(--positive); }
+    .status-err { background: var(--error-bg); color: var(--error); }
+    .status-warn { background: var(--warning-bg); color: var(--warning); }
+
+    .step-card {
+      background: var(--surface-low);
+      border-left: 3px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 0 4px 4px 0;
+      font-size: 12.5px;
+    }
+    .step-card strong { display: block; margin-bottom: 2px; color: var(--ink); }
+    .step-card p { color: var(--ink-muted); font-size: 12px; }
+
+    .bar-track { width: 100%; height: 12px; background: var(--surface-high); overflow: hidden; border-radius: 2px; }
+    .bar-fill { height: 100%; background: var(--primary); transition: width 0.25s ease; }
+
+    .quiz-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface-low);
+      border: 1px solid var(--outline-soft);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+    .quiz-opt:hover { background: var(--primary-soft); }
+
+    .hidden { display: none !important; }
+    footer {
+      border-top: 1px solid var(--outline-soft);
+      padding-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="header-top">
+        <div>
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>Pengauditan &amp; Asurans 2 • Arens, Elder, Beasley, Hogan (18th Ed.)</span>
+            <span class="badge-chip">BAB 17 • KKP C.100–C.103</span>
+          </div>
+          <h1 class="display-title">Arsitektur <strong>Audit Sampling</strong>: Pengujian Rinci Saldo (TDB)</h1>
+          <p class="subtitle">
+            Visualisasi arsitektur 14 langkah sampling nonstatistik, Monetary Unit Sampling (MUS / PPS), serta Classical Variables Sampling — terintegrasi secara berkelanjutan dengan KKP <strong>PT Nusantara Distribusi Utama (P1 &amp; P3)</strong> dan <strong>PT Solaria Jaya Utama (P2)</strong>.
+          </p>
+        </div>
+        <div class="kpi-chips">
+          <div class="kpi-chip">
+            <div class="lbl">Target Uji</div>
+            <div class="val">Moneter (Rp)</div>
+          </div>
+          <div class="kpi-chip" style="border-left-color: var(--error);">
+            <div class="lbl">Risiko Utama</div>
+            <div class="val" style="color: var(--error);">ARIA 5% (Beta)</div>
+          </div>
+          <div class="kpi-chip" style="border-left-color: var(--teal);">
+            <div class="lbl">Standar Acuan</div>
+            <div class="val" style="color: var(--teal);">SA 530 / SA 505</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button class="nav-tab is-active" id="tab-btn-pipeline" onclick="switchTab('pipeline')">1. Pipeline Arsitektur Utama</button>
+        <button class="nav-tab" id="tab-btn-fourteen" onclick="switchTab('fourteen')">2. Alur 14 Langkah Nonstatistik</button>
+        <button class="nav-tab" id="tab-btn-mus" onclick="switchTab('mus')">3. Monetary Unit Sampling (MUS)</button>
+        <button class="nav-tab" id="tab-btn-variables" onclick="switchTab('variables')">4. Variables Sampling Klasik</button>
+        <button class="nav-tab" id="tab-btn-simulator" onclick="switchTab('simulator')">5. Simulator Kasus (PT NDU &amp; PT Solaria)</button>
+        <button class="nav-tab" id="tab-btn-matrix" onclick="switchTab('matrix')">6. Matriks Komparasi Metode</button>
+        <button class="nav-tab" id="tab-btn-quiz" onclick="switchTab('quiz')">7. Evaluasi Konsep &amp; Kasus</button>
+      </nav>
+    </header>
+
+    <!-- ==================== TAB 1: PIPELINE ARSITEKTUR UTAMA ==================== -->
+    <section id="panel-pipeline" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="layer" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <div style="font-family:var(--font-mono); font-size:11.5px; font-weight:700; color:var(--primary);">TAMPILAN SISTEM END-TO-END • KKP INDEKS C.100</div>
+          <p style="font-size:12.5px; color:var(--ink-muted);">Klik setiap modul pada diagram alir di bawah untuk menginspeksi tujuan audit, rumus matematis, serta keterkaitannya dengan saldo PT NDU &amp; PT Solaria.</p>
+        </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; font-family:var(--font-mono); font-size:11px;">
+          <span><strong style="color:#6d28d9;">■</strong> Fase I: Rencana</span>
+          <span><strong style="color:#4338ca;">■</strong> Fase II: Seleksi &amp; Uji</span>
+          <span><strong style="color:#0f766e;">■</strong> Fase III: Evaluasi</span>
+          <span><strong style="color:#dc2626;">■</strong> Penolakan (Bound &gt; TM)</span>
+        </div>
+      </div>
+
+      <div class="layer svg-wrap">
+        <div style="min-width:960px;">
+          <svg viewBox="0 0 1020 460" style="width:100%; height:auto; background:#fdfcff; border:1px solid var(--outline-soft);">
+            <defs>
+              <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#6d28d9"/></marker>
+              <marker id="arr-i" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#4338ca"/></marker>
+              <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#0f766e"/></marker>
+              <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#dc2626"/></marker>
+              <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#15803d"/></marker>
+            </defs>
+
+            <!-- Phase Containers -->
+            <rect x="20" y="25" width="280" height="410" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5" rx="3"/>
+            <text x="32" y="46" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#6d28d9">FASE I: PERENCANAAN SAMPEL (1–9)</text>
+
+            <rect x="320" y="25" width="280" height="410" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5" rx="3"/>
+            <text x="332" y="46" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#4338ca">FASE II: SELEKSI &amp; PENGUJIAN (10–11)</text>
+
+            <rect x="620" y="25" width="380" height="410" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.5" rx="3"/>
+            <text x="632" y="46" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#0f766e">FASE III: EVALUASI &amp; KEPUTUSAN (12–14)</text>
+
+            <!-- Animated Wires -->
+            <path d="M 160 115 L 160 145" stroke="#6d28d9" stroke-width="2" class="wire-animated" marker-end="url(#arr-p)"/>
+            <path d="M 160 205 L 160 235" stroke="#6d28d9" stroke-width="2" class="wire-animated" marker-end="url(#arr-p)"/>
+            <path d="M 160 295 L 160 325" stroke="#6d28d9" stroke-width="2" class="wire-animated" marker-end="url(#arr-p)"/>
+            <path d="M 285 355 L 332 355 L 332 100 L 345 100" stroke="#6d28d9" stroke-width="2" class="wire-animated" marker-end="url(#arr-i)" fill="none"/>
+
+            <path d="M 460 145 L 460 195" stroke="#4338ca" stroke-width="2" class="wire-animated" marker-end="url(#arr-i)"/>
+            <path d="M 460 255 L 460 305" stroke="#4338ca" stroke-width="2" class="wire-animated" marker-end="url(#arr-i)"/>
+            <path d="M 575 340 L 632 340 L 632 100 L 645 100" stroke="#4338ca" stroke-width="2" class="wire-animated" marker-end="url(#arr-t)" fill="none"/>
+
+            <path d="M 760 145 L 760 195" stroke="#0f766e" stroke-width="2" class="wire-animated" marker-end="url(#arr-t)"/>
+            <path d="M 760 255 L 760 295" stroke="#0f766e" stroke-width="2" class="wire-animated" marker-end="url(#arr-t)"/>
+
+            <!-- Accept & Reject Branches -->
+            <path d="M 850 335 L 892 335" stroke="#15803d" stroke-width="2.5" marker-end="url(#arr-g)" fill="none"/>
+            <text x="870" y="324" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">UMB &le; TM</text>
+
+            <path d="M 760 375 L 760 418 L 220 418 L 220 383" stroke="#dc2626" stroke-width="2" class="wire-feedback" marker-end="url(#arr-r)" fill="none"/>
+            <text x="485" y="411" font-family="Consolas, monospace" font-size="10" font-weight="700" fill="#dc2626" text-anchor="middle">PENOLAKAN (UMB &gt; TM): USUL AJE / PERLUAS SAMPEL / MODIFIKASI OPINI</text>
+
+            <!-- Interactive Nodes -->
+            <g class="arch-node" onclick="inspectNode('node-objective')">
+              <rect x="35" y="65" width="250" height="50" fill="#fff" stroke="#6d28d9" stroke-width="1.5" rx="3"/>
+              <rect x="35" y="65" width="6" height="50" fill="#6d28d9"/>
+              <text x="50" y="84" font-family="Consolas" font-size="10" fill="#6d28d9" font-weight="700">LANGKAH 1 &amp; 2</text>
+              <text x="50" y="102" font-size="12" font-weight="700" fill="#1b1630">Tujuan Uji Saldo &amp; Key Items</text>
+            </g>
+
+            <g class="arch-node" onclick="inspectNode('node-population')">
+              <rect x="35" y="145" width="250" height="60" fill="#fff" stroke="#6d28d9" stroke-width="1.5" rx="3"/>
+              <rect x="35" y="145" width="6" height="60" fill="#6d28d9"/>
+              <text x="50" y="164" font-family="Consolas" font-size="10" fill="#6d28d9" font-weight="700">LANGKAH 3, 4, 5</text>
+              <text x="50" y="181" font-size="12" font-weight="700" fill="#1b1630">Definisi Salah Saji &amp; Populasi</text>
+              <text x="50" y="196" font-size="10.5" fill="#584f75">NDU Rp 1,85 M | Solaria Rp 12,5 M</text>
+            </g>
+
+            <g class="arch-node" onclick="inspectNode('node-risk')">
+              <rect x="35" y="235" width="250" height="60" fill="#fff" stroke="#6d28d9" stroke-width="1.5" rx="3"/>
+              <rect x="35" y="235" width="6" height="60" fill="#6d28d9"/>
+              <text x="50" y="254" font-family="Consolas" font-size="10" fill="#6d28d9" font-weight="700">LANGKAH 6, 7, 8</text>
+              <text x="50" y="271" font-size="12" font-weight="700" fill="#1b1630">TM, ARIA (5%), &amp; Ekspektasi</text>
+              <text x="50" y="286" font-size="10.5" fill="#584f75">Eskalasi pasca-TOC gagal P1/P2</text>
+            </g>
+
+            <g class="arch-node" onclick="inspectNode('node-samplesize')">
+              <rect x="35" y="325" width="250" height="56" fill="#fff" stroke="#6d28d9" stroke-width="2" rx="3"/>
+              <rect x="35" y="325" width="6" height="56" fill="#6d28d9"/>
+              <text x="50" y="344" font-family="Consolas" font-size="10" fill="#6d28d9" font-weight="700">LANGKAH 9 [ALGORITMA UTAMA]</text>
+              <text x="50" y="361" font-size="12" font-weight="700" fill="#1b1630">Kalkulasi Ukuran Sampel (n)</text>
+              <text x="50" y="374" font-family="Consolas" font-size="10" fill="#6d28d9">MUS: NDU 100% Key | Solaria n=87</text>
+            </g>
+
+            <g class="arch-node" onclick="inspectNode('node-selection')">
+              <rect x="345" y="65" width="230" height="80" fill="#fff" stroke="#4338ca" stroke-width="1.5" rx="3"/>
+              <rect x="345" y="65" width="6" height="80" fill="#4338ca"/>
+              <text x="360" y="84" font-family="Consolas" font-size="10" fill="#4338ca" font-weight="700">LANGKAH 10: SELEKSI</text>
+              <text x="360" y="102" font-size="12" font-weight="700" fill="#1b1630">Ekstraksi Sampel Populasi</text>
+              <text x="360" y="119" font-size="10.5" fill="#584f75">• PPS Systematic (Rp 1 unit)</text>
+              <text x="360" y="134" font-size="10.5" fill="#584f75">• Stratified Top Stratum 100%</text>
+            </g>
+
+            <g class="arch-node" onclick="inspectNode('node-procedures')">
+              <rect x="345" y="195" width="230" height="60" fill="#fff" stroke="#4338ca" stroke-width="1.5" rx="3"/>
+              <rect x="345" y="195" width="6" height="60" fill="#4338ca"/>
+              <text x="360" y="214" font-family="Consolas" font-size="10" fill="#4338ca" font-weight="700">LANGKAH 11: PENGUJIAN</text>
+              <text x="360" y="232" font-size="12" font-weight="700" fill="#1b1630">Konfirmasi Positif &amp; Alternatif</text>
+              <text x="360" y="246" font-size="10.5" fill="#584f75">SA 505, Subsequent Cash, BL/DO</text>
+            </g>
+
+            <g class="arch-node" onclick="inspectNode('node-misstatement-eval')">
+              <rect x="345" y="305" width="230" height="70" fill="#fff" stroke="#4338ca" stroke-width="1.5" rx="3"/>
+              <rect x="345" y="305" width="6" height="70" fill="#4338ca"/>
+              <text x="360" y="324" font-family="Consolas" font-size="10" fill="#4338ca" font-weight="700">TEMUAN MONETER</text>
+              <text x="360" y="342" font-size="12" font-weight="700" fill="#1b1630">Kompilasi Salah Saji Faktual</text>
+              <text x="360" y="357" font-size="10.5" fill="#584f75">NDU: Over Rp 760 jt / Under 275 jt</text>
+            </g>
+
+            <g class="arch-node" onclick="inspectNode('node-generalize')">
+              <rect x="645" y="65" width="230" height="80" fill="#fff" stroke="#0f766e" stroke-width="1.5" rx="3"/>
+              <rect x="645" y="65" width="6" height="80" fill="#0f766e"/>
+              <text x="660" y="84" font-family="Consolas" font-size="10" fill="#0f766e" font-weight="700">LANGKAH 12: GENERALISASI</text>
+              <text x="660" y="102" font-size="12" font-weight="700" fill="#1b1630">Proyeksi &amp; Sampling Risk</text>
+              <text x="660" y="119" font-size="10.5" fill="#584f75">• Projected Misstatement &amp; Tainting</text>
+              <text x="660" y="134" font-size="10.5" fill="#584f75">• Basic Precision + Incremental</text>
+            </g>
+
+            <g class="arch-node" onclick="inspectNode('node-analyze')">
+              <rect x="645" y="195" width="230" height="60" fill="#fff" stroke="#0f766e" stroke-width="1.5" rx="3"/>
+              <rect x="645" y="195" width="6" height="60" fill="#0f766e"/>
+              <text x="660" y="214" font-family="Consolas" font-size="10" fill="#0f766e" font-weight="700">LANGKAH 13: KUALITATIF</text>
+              <text x="660" y="232" font-size="12" font-weight="700" fill="#1b1630">Analisis Akar Masalah &amp; Fraud</text>
+              <text x="660" y="246" font-size="10.5" fill="#584f75">Sham Sales, Cutoff, Lapping SoD</text>
+            </g>
+
+            <g class="arch-node" onclick="inspectNode('node-acceptability')">
+              <polygon points="760,295 850,335 760,375 670,335" fill="#fff" stroke="#6d28d9" stroke-width="2"/>
+              <text x="760" y="331" font-family="Consolas" font-size="10" font-weight="700" fill="#6d28d9" text-anchor="middle">LANGKAH 14</text>
+              <text x="760" y="346" font-size="11" font-weight="700" fill="#1b1630" text-anchor="middle">UMB &le; TM?</text>
+            </g>
+
+            <g class="arch-node" onclick="inspectNode('node-accepted-state')">
+              <rect x="895" y="305" width="90" height="60" fill="#dcfce7" stroke="#15803d" stroke-width="2" rx="3"/>
+              <text x="940" y="328" font-family="Consolas" font-size="9" font-weight="700" fill="#15803d" text-anchor="middle">STATUS: LOLOS</text>
+              <text x="940" y="346" font-size="11" font-weight="700" fill="#15803d" text-anchor="middle">Saldo Wajar</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Inspector Drawer -->
+      <div class="layer" id="inspector-panel">
+        <div class="section-head" style="border-bottom:1px solid var(--outline-soft); padding-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="badge-chip" id="insp-badge">LANGKAH 9 [ALGORITMA UTAMA]</span>
+            <h2 id="insp-title">Kalkulasi Ukuran Sampel Awal (n)</h2>
+          </div>
+          <span style="font-family:var(--font-mono); font-size:11px; color:var(--ink-muted);">INSPEKTOR KOMPONEN KKP C.100</span>
+        </div>
+        <div class="grid-3">
+          <div>
+            <div style="font-family:var(--font-mono); font-size:11px; color:var(--ink-muted); margin-bottom:5px;">FUNGSI &amp; KONTEKS KLIEN (P1–P4)</div>
+            <p id="insp-desc" style="font-size:13px;">Menentukan ukuran sampel moneter (n) berdasarkan Populasi Tercatat, Faktor Keyakinan ARIA, dan Tolerable Misstatement (TM). Pada PT NDU seluruh 7 akun aktif melebihi TM (Rp 51,375 jt) sehingga diuji 100% sebagai Key Items; pada PT Solaria (CR High pasca-P2) dibutuhkan n = 87 unit moneter (ARIA 5%).</p>
+          </div>
+          <div>
+            <div style="font-family:var(--font-mono); font-size:11px; color:var(--ink-muted); margin-bottom:5px;">FORMULASI AUDIT &amp; LOGIKA</div>
+            <div class="formula-box" id="insp-formula">n = (Populasi Tercatat × Confidence Factor) / Tolerable Misstatement (TM)</div>
+          </div>
+          <div>
+            <div style="font-family:var(--font-mono); font-size:11px; color:var(--ink-muted); margin-bottom:5px;">OUTPUT KERTAS KERJA &amp; SKEPTISISME</div>
+            <ul id="insp-outputs" style="padding-left:18px; font-size:12.5px; display:flex; flex-direction:column; gap:4px;">
+              <li>KKP C.101 — Evaluasi MUS &amp; Key Items Piutang Usaha PT NDU.</li>
+              <li>KKP C.102 — Perencanaan MUS &amp; Stratifikasi PT Solaria (ARIA 5%).</li>
+              <li>Justifikasi eskalasi sampel akibat kegagalan pengendalian P1 &amp; P2.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 14 LANGKAH NONSTATISTIK ==================== -->
+    <section id="panel-fourteen" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="layer">
+        <h2 style="font-size:1rem; margin-bottom:4px;">Struktur 14 Langkah Audit Sampling Nonstatistik (Arens Bab 17 &amp; SA 530)</h2>
+        <p style="font-size:12.5px; color:var(--ink-muted);">Penerapan sistematis 14 langkah untuk pengujian rincian saldo piutang usaha pada PT Nusantara Distribusi Utama (31 Des 2023) dan PT Solaria Jaya Utama (31 Des 2024).</p>
+      </div>
+      <div class="grid-3">
+        <div class="layer" style="display:flex; flex-direction:column; gap:9px;">
+          <div class="section-head" style="border-bottom:1px solid var(--outline-soft); padding-bottom:6px; margin-bottom:2px;">
+            <span style="font-family:var(--font-mono); font-size:11.5px; font-weight:700; color:var(--primary);">FASE I: PERENCANAAN SAMPEL</span>
+            <span style="font-family:var(--font-mono); font-size:11px; color:var(--ink-muted);">Langkah 1–9</span>
+          </div>
+          <div class="step-card"><strong>1. Nyatakan Tujuan Pengujian Audit</strong><p>Menilai kewajaran saldo Piutang Usaha (NDU: Rp 1,85 M; Solaria: Rp 12,5 M) terkait asersi Existence, Completeness, Cutoff, &amp; Valuation.</p></div>
+          <div class="step-card"><strong>2. Putuskan Keberlakuan Audit Sampling</strong><p>Item di atas TM (Key Items) dipisahkan untuk uji 100%. Di PT NDU seluruh 7 akun aktif &ge; Rp 120 jt (&gt; TM Rp 51,375 jt) sehingga diuji penuh.</p></div>
+          <div class="step-card"><strong>3. Definisikan Salah Saji (Misstatement)</strong><p>Selisih moneter antara nilai buku dan nilai audit yang bukan merupakan timing difference wajar (contoh: Sham Sales INV-9903, Cutoff INV-9904).</p></div>
+          <div class="step-card"><strong>4. Definisikan Populasi &amp; Stratifikasi</strong><p>Populasi tercatat pada Sub-Ledger yang telah tie-in ke Buku Besar; dipisahkan menjadi Stratum 1 (100% Key Items), Stratum 2, &amp; Stratum 3.</p></div>
+          <div class="step-card"><strong>5. Definisikan Unit Sampling</strong><p>Saldo per pelanggan individual atau nomor faktur terbuka (open invoice) per tanggal neraca.</p></div>
+          <div class="step-card"><strong>6. Tetapkan Tolerable Misstatement (TM)</strong><p>NDU: TM = TE = Rp 51.375.000 (75% PM Rp 68,5 jt). Solaria: TM acuan = Rp 432.000.000 (75% dari PM 1% Penjualan Rp 576 jt).</p></div>
+          <div class="step-card"><strong>7. Tetapkan ARIA (Beta Risk)</strong><p>Ditetapkan ketat di level <strong>5%</strong> (Keyakinan 95%) karena Control Risk dinaikkan ke HIGH akibat Lapping (P1) &amp; gagal TOC CUER 9,41% (P2).</p></div>
+          <div class="step-card"><strong>8. Estimasi Salah Saji Populasi</strong><p>Ekspektasi salah saji tinggi mengacu pada anomali substantif P1 &amp; deviasi otorisasi kredit/Surat Jalan P2.</p></div>
+          <div class="step-card"><strong>9. Tentukan Ukuran Sampel Awal (n)</strong><p>Menggunakan formula AICPA Guide: n = (Populasi Disampling / TM) × Faktor Keyakinan.</p></div>
+        </div>
+
+        <div class="layer" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="section-head" style="border-bottom:1px solid var(--outline-soft); padding-bottom:6px; margin-bottom:2px;">
+            <span style="font-family:var(--font-mono); font-size:11.5px; font-weight:700; color:var(--secondary);">FASE II: SELEKSI &amp; PENGUJIAN</span>
+            <span style="font-family:var(--font-mono); font-size:11px; color:var(--ink-muted);">Langkah 10–11</span>
+          </div>
+          <div class="step-card" style="border-left-color:var(--secondary);">
+            <strong>10. Pilih Sampel dari Populasi</strong>
+            <p>Ekstraksi acak sistematis/stratifikasi dengan kontrol penuh oleh auditor. <strong>Dilarang mengganti (replace)</strong> sampel bermasalah seperti permintaan Kontroler PT Solaria di P2 (melanggar SA 530).</p>
+          </div>
+          <div class="step-card" style="border-left-color:var(--secondary);">
+            <strong>11. Laksanakan Prosedur Audit Lapangan</strong>
+            <p>Pengiriman surat konfirmasi positif piutang (SA 505). Jika debitur tidak merespons, jalankan prosedur alternatif: inspeksi penerimaan kas setelah tanggal neraca (<em>subsequent cash receipts</em>) serta pencocokan faktur ke Bill of Lading/Surat Jalan asli.</p>
+          </div>
+          <div class="layer-nested" style="font-size:12px;">
+            <strong style="color:var(--secondary);">Kontrol Audit Lapangan (P1 &amp; P2):</strong>
+            <ul style="padding-left:16px; margin-top:5px; color:var(--ink-muted);">
+              <li>PT NDU: Vouching INV-9903 (tanpa BL), INV-9904 (BL 4 Jan 2024), &amp; Tracing BL-5504 (29 Des 2023).</li>
+              <li>PT Solaria: Konfirmasi khusus ke PT Buana Agung Sejahtera atas INV-2024-00803 (Rp 166,5 jt inc. PPN) yang kehilangan SJL-2024-0803.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="layer" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="section-head" style="border-bottom:1px solid var(--outline-soft); padding-bottom:6px; margin-bottom:2px;">
+            <span style="font-family:var(--font-mono); font-size:11.5px; font-weight:700; color:var(--teal);">FASE III: EVALUASI HASIL</span>
+            <span style="font-family:var(--font-mono); font-size:11px; color:var(--ink-muted);">Langkah 12–14</span>
+          </div>
+          <div class="step-card" style="border-left-color:var(--teal);">
+            <strong>12. Generalisasi Sampel ke Populasi</strong>
+            <p>Menghitung <em>Point Estimate</em> (rasio atau selisih per stratum) lalu menambahkan cadangan risiko sampling (<em>Allowance for Sampling Risk</em>).</p>
+            <div class="formula-box" style="margin-top:6px; font-size:11.5px;">Point Estimate = (Salah Saji Sampel / Nilai Buku Sampel) × Nilai Buku Stratum</div>
+          </div>
+          <div class="step-card" style="border-left-color:var(--teal);">
+            <strong>13. Analisis Kualitatif Penyebab Salah Saji</strong>
+            <p>Memisahkan kesalahan klerikal biasa dari kelemahan sistemik atau kecurangan (<em>fraud</em>): Sham Sales &amp; Lapping Sdri. Rina di PT NDU, serta bypass kredit &amp; hilangnya SJL-0803 di PT Solaria.</p>
+          </div>
+          <div class="step-card" style="border-left-color:var(--teal);">
+            <strong>14. Putuskan Keberterimaan Populasi</strong>
+            <p>Bandingkan (Point Estimate + Allowance) terhadap TM. Pada PT NDU, overstatement faktual Rp 760 jt jauh melampaui TM Rp 51,375 jt → <strong>POPULASI DITOLAK</strong>; wajib bukukan AJE-01 s.d. AJE-05 agar saldo Audited Rp 1,365 M wajar (WTP).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MONETARY UNIT SAMPLING (MUS) ==================== -->
+    <section id="panel-mus" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="layer">
+        <div class="section-head">
+          <h2>Arsitektur Monetary Unit Sampling (MUS / PPS) — KKP C.101</h2>
+          <span class="badge-chip">UNIT SAMPLING = Rp 1 INDIVIDUAL</span>
+        </div>
+        <p style="font-size:12.5px; color:var(--ink-muted);">
+          MUS memilih sampel secara proporsional terhadap besarnya saldo moneter (<em>Probability Proportional to Size</em>). Akun bernilai &ge; Sampling Interval (I) otomatis masuk Stratum 100% sehingga salah sajinya diperhitungkan sebesar nilai faktualnya tanpa pembesaran interval.
+        </p>
+      </div>
+
+      <div class="grid-12-rev">
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="layer">
+            <div style="font-family:var(--font-mono); font-size:11.5px; font-weight:700; color:var(--primary); margin-bottom:6px;">1. INTERVAL SAMPLING &amp; IDENTIFIKASI KEY ITEMS</div>
+            <div class="formula-box">n = ceil(Nilai Buku Populasi × Confidence Factor / TM) &nbsp;|&nbsp; Interval (I) = Populasi / n</div>
+            <p style="font-size:12.5px; color:var(--ink-muted); margin-top:6px;">Pada PT NDU (Populasi Rp 1.850.000.000, TM Rp 51.375.000, ARIA 5% → Faktor 3,00), diperoleh n = <strong>109 unit</strong> dan Interval I = <strong>Rp 16.972.477</strong>. Karena seluruh 7 pelanggan aktif bersaldo Rp 120 jt–Rp 450 jt (&gt; Interval), seluruhnya otomatis diuji 100%.</p>
+          </div>
+          <div class="layer">
+            <div style="font-family:var(--font-mono); font-size:11.5px; font-weight:700; color:var(--primary); margin-bottom:6px;">2. PERSENTASE TAINTING (OVERSTATEMENT)</div>
+            <div class="formula-box">Tainting % = (Nilai Tercatat Buku - Nilai Teraudit) / Nilai Tercatat Buku</div>
+            <p style="font-size:12.5px; color:var(--ink-muted); margin-top:6px;">Pada PT NDU, CUST-002 (PT Fiktif Jaya, Rp 450 jt) dan CUST-006 (PT Kirana Utama, Rp 310 jt) sama-sama memiliki <strong>Tainting = 100%</strong> (Audited = Rp 0).</p>
+          </div>
+          <div class="layer">
+            <div style="font-family:var(--font-mono); font-size:11.5px; font-weight:700; color:var(--primary); margin-bottom:6px;">3. BATAS ATAS SALAH SAJI (UPPER MISSTATEMENT BOUND / UMB)</div>
+            <div class="formula-box">UMB = Factual Key Items + Projected Non-Key + Basic Precision (BP) + Incremental Allowance</div>
+            <p style="font-size:12.5px; color:var(--ink-muted); margin-top:6px;">Jika populasi diuji 100% sebagai Key Items (seperti PT NDU), <em>Sampling Risk = Rp 0</em> sehingga UMB Overstatement = <strong>Rp 760.000.000</strong> (jauh melampaui TM Rp 51.375.000).</p>
+          </div>
+        </div>
+
+        <div class="layer">
+          <div class="section-head" style="border-bottom:1px solid var(--outline-soft); padding-bottom:8px;">
+            <h2 style="font-size:0.95rem;">Evaluasi MUS Piutang PT NDU (KKP C.101)</h2>
+            <span class="status-pill status-err">DITOLAK (AJE WAJIB)</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="carbon-table">
+              <thead>
+                <tr><th>Pelanggan</th><th>Buku (Rp)</th><th>Audit (Rp)</th><th>Tainting</th><th>Selisih (Rp)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>PT Fiktif Jaya</td><td style="font-family:var(--font-mono);">450.000.000</td><td style="font-family:var(--font-mono);">0</td><td style="font-family:var(--font-mono); color:var(--error); font-weight:700;">100,0%</td><td style="font-family:var(--font-mono); color:var(--error);">+450.000.000</td></tr>
+                <tr><td>PT Kirana Utama</td><td style="font-family:var(--font-mono);">310.000.000</td><td style="font-family:var(--font-mono);">0</td><td style="font-family:var(--font-mono); color:var(--error); font-weight:700;">100,0%</td><td style="font-family:var(--font-mono); color:var(--error);">+310.000.000</td></tr>
+                <tr><td>PT Bina Sejahtera</td><td style="font-family:var(--font-mono);">185.000.000</td><td style="font-family:var(--font-mono);">280.000.000</td><td style="font-family:var(--font-mono); color:var(--teal);">-51,4%</td><td style="font-family:var(--font-mono); color:var(--teal);">-95.000.000</td></tr>
+                <tr><td>Unbilled BL-5504</td><td style="font-family:var(--font-mono);">0</td><td style="font-family:var(--font-mono);">180.000.000</td><td style="font-family:var(--font-mono); color:var(--teal);">Unbilled</td><td style="font-family:var(--font-mono); color:var(--teal);">-180.000.000</td></tr>
+                <tr><td>5 Pelanggan Lain</td><td style="font-family:var(--font-mono);">905.000.000</td><td style="font-family:var(--font-mono);">905.000.000</td><td style="font-family:var(--font-mono);">0,0%</td><td style="font-family:var(--font-mono);">0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="layer-nested" style="margin-top:12px; font-family:var(--font-mono); font-size:12px; display:flex; flex-direction:column; gap:5px;">
+            <div style="display:flex; justify-content:space-between;"><span>Total Overstatement Faktual:</span><strong style="color:var(--error);">Rp 760.000.000</strong></div>
+            <div style="display:flex; justify-content:space-between;"><span>Total Understatement Faktual:</span><strong style="color:var(--teal);">(Rp 275.000.000)</strong></div>
+            <div style="display:flex; justify-content:space-between;"><span>Koreksi Netto Piutang (AJE):</span><strong>-Rp 485.000.000</strong></div>
+            <div style="display:flex; justify-content:space-between; border-top:1px solid var(--outline); padding-top:5px;"><span>Saldo Piutang Per Audit (Tie-In P3):</span><strong style="color:var(--positive);">Rp 1.365.000.000</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: VARIABLES SAMPLING KLASIK ==================== -->
+    <section id="panel-variables" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="layer">
+        <div class="section-head">
+          <h2>Arsitektur Classical Variables Sampling (Distribusi Normal / CLT)</h2>
+          <span class="badge-chip">STANDARD ERROR: SE = SD / &radic;n</span>
+        </div>
+        <p style="font-size:12.5px; color:var(--ink-muted);">Digunakan apabila populasi memiliki banyak salah saji (baik overstatement maupun understatement), saldo nol/negatif, atau ketika auditor ingin mengestimasi interval keyakinan dua sisi secara simultan.</p>
+      </div>
+      <div class="grid-3">
+        <div class="layer" style="display:flex; flex-direction:column; gap:8px;">
+          <span style="font-family:var(--font-mono); font-size:11px; font-weight:700; color:var(--primary);">METODE 1</span>
+          <h3 style="font-size:0.98rem;">Difference Estimation (Estimasi Selisih)</h3>
+          <p style="font-size:12.5px; color:var(--ink-muted);">Mengukur rata-rata selisih rupiah antara nilai buku dan nilai audit per item sampel lalu memproyeksikannya ke seluruh item populasi (N).</p>
+          <div class="formula-box">e&#772; = &Sigma;e_j / n &nbsp;|&nbsp; &Ecirc; = N × e&#772;<br>CPI = N × Z_ARIA × (SD / &radic;n)</div>
+          <p style="font-size:12px; color:var(--ink-muted);"><strong>Paling efisien saat:</strong> Frekuensi salah saji cukup tinggi dan besarnya selisih relatif tidak bergantung pada ukuran saldo akun.</p>
+        </div>
+        <div class="layer" style="display:flex; flex-direction:column; gap:8px;">
+          <span style="font-family:var(--font-mono); font-size:11px; font-weight:700; color:var(--secondary);">METODE 2</span>
+          <h3 style="font-size:0.98rem;">Ratio Estimation (Estimasi Rasio)</h3>
+          <p style="font-size:12.5px; color:var(--ink-muted);">Mengukur rasio antara total salah saji sampel terhadap total nilai buku sampel, lalu mengalikannya dengan total nilai buku populasi.</p>
+          <div class="formula-box">R = &Sigma;e_j / &Sigma;y_j<br>&Ecirc; = Total Nilai Buku Populasi × R</div>
+          <p style="font-size:12px; color:var(--ink-muted);"><strong>Paling efisien saat:</strong> Besar salah saji berkorelasi proporsional dengan nilai buku (misal kesalahan persentase diskon/PPN).</p>
+        </div>
+        <div class="layer" style="display:flex; flex-direction:column; gap:8px;">
+          <span style="font-family:var(--font-mono); font-size:11px; font-weight:700; color:var(--teal);">METODE 3</span>
+          <h3 style="font-size:0.98rem;">Mean-per-Unit (MPU Estimation)</h3>
+          <p style="font-size:12.5px; color:var(--ink-muted);">Menghitung rata-rata nilai audit per unit sampel lalu mengalikannya dengan jumlah populasi tanpa bergantung pada nilai buku individual.</p>
+          <div class="formula-box">x&#772; = &Sigma;x_j / n<br>X&#770; = N × x&#772;</div>
+          <p style="font-size:12px; color:var(--ink-muted);"><strong>Paling tepat saat:</strong> Nilai buku per item hilang atau tidak dapat dipercaya; wajib dikombinasikan dengan stratifikasi.</p>
+        </div>
+      </div>
+
+      <div class="layer">
+        <h3 style="font-size:0.95rem; margin-bottom:10px;">Matriks Risiko Sampling Substantif: ARIA (Tipe II) vs ARIR (Tipe I)</h3>
+        <div class="grid-2">
+          <div class="layer-nested" style="border-left:4px solid var(--error);">
+            <strong style="color:var(--error); font-family:var(--font-mono); font-size:12px;">ARIA — Acceptable Risk of Incorrect Acceptance (Beta Risk)</strong>
+            <p style="font-size:12.5px; margin-top:4px;">Risiko menyimpulkan saldo akun <strong>wajar</strong> padahal sesungguhnya <strong>salah saji material</strong>. Mengancam efektivitas audit dan memicu risiko litigasi. Karena TOC PT Solaria (P2) gagal (CUER 9,41%), auditor wajib menekan ARIA ke <strong>5%</strong>.</p>
+          </div>
+          <div class="layer-nested" style="border-left:4px solid var(--warning);">
+            <strong style="color:var(--warning); font-family:var(--font-mono); font-size:12px;">ARIR — Acceptable Risk of Incorrect Rejection (Alpha Risk)</strong>
+            <p style="font-size:12.5px; margin-top:4px;">Risiko menyimpulkan saldo akun <strong>salah saji material</strong> padahal sesungguhnya <strong>wajar</strong>. Mengancam efisiensi audit karena memicu pengujian tambahan yang tidak perlu.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SIMULATOR KASUS (PT NDU & PT SOLARIA) ==================== -->
+    <section id="panel-simulator" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="layer" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <h2 style="font-size:1rem;">Simulator Komputasi Audit Sampling Rinci Saldo (Kontinuitas P1–P4)</h2>
+          <p style="font-size:12.5px; color:var(--ink-muted);">Uji sensitivitas parameter ARIA, TM, dan salah saji pada kasus aktual <strong>PT Solaria Jaya Utama</strong> &amp; <strong>PT Nusantara Distribusi Utama</strong>.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btn-sim-solaria" onclick="loadSim('solaria')">1. MUS PT Solaria (P2 → P4)</button>
+          <button class="btn" id="btn-sim-ndu" onclick="loadSim('ndu')">2. Difference Est. Simulasi (PT NDU)</button>
+          <button class="btn" id="btn-sim-aicpa" onclick="loadSim('aicpa')">3. Kalkulator AICPA Nonstatistik</button>
+        </div>
+      </div>
+
+      <!-- SIM 1: PT SOLARIA MUS -->
+      <div id="sim-solaria" class="grid-12">
+        <div class="layer">
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--primary); font-weight:700; margin-bottom:8px;">PARAMETER MUS — PT SOLARIA JAYA UTAMA (31 DES 2024)</div>
+          <div class="field">
+            <label>Nilai Buku Piutang Usaha Populasi (Rp):</label>
+            <input type="number" id="sol-pop" value="12500000000" oninput="calcSolariaMUS()"/>
+          </div>
+          <div class="field">
+            <label>Tolerable Misstatement / TM (Rp):</label>
+            <input type="number" id="sol-tm" value="432000000" oninput="calcSolariaMUS()"/>
+          </div>
+          <div class="field">
+            <label>ARIA (Eskalasi pasca-TOC P2 gagal CUER 9,41%):</label>
+            <select id="sol-aria" onchange="calcSolariaMUS()">
+              <option value="3.00" selected>5% ARIA — CR High (Faktor = 3,00) [Rekomendasi P4]</option>
+              <option value="2.31">10% ARIA — CR Moderate (Faktor = 2,31)</option>
+              <option value="1.90">15% ARIA — CR Low (Faktor = 1,90)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Salah Saji Overstatement Terdeteksi (Contoh: INV-00803 Rp 166,5 jt):</label>
+            <input type="number" id="sol-err" value="166500000" oninput="calcSolariaMUS()"/>
+          </div>
+          <div class="formula-box" style="font-size:11.5px;">n = ceil(Populasi × Faktor / TM) | Interval I = Populasi / n</div>
+        </div>
+
+        <div class="layer" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="section-head" style="border-bottom:1px solid var(--outline-soft); padding-bottom:8px;">
+            <h3 style="font-size:0.95rem;">Hasil Evaluasi MUS — KKP C.102</h3>
+            <span id="sol-badge" class="status-pill status-err">POPULASI DITOLAK (UMB &gt; TM)</span>
+          </div>
+          <div class="grid-3">
+            <div class="layer-nested">
+              <div style="font-family:var(--font-mono); font-size:10px; color:var(--ink-muted);">UKURAN SAMPEL (n)</div>
+              <div class="metric-val" id="sol-out-n">87</div>
+              <div style="font-size:11px; color:var(--ink-muted);">Unit moneter acak</div>
+            </div>
+            <div class="layer-nested">
+              <div style="font-family:var(--font-mono); font-size:10px; color:var(--ink-muted);">INTERVAL (I)</div>
+              <div class="metric-val" id="sol-out-int" style="font-size:1.05rem;">Rp 143.678.161</div>
+              <div style="font-size:11px; color:var(--ink-muted);">Populasi / n</div>
+            </div>
+            <div class="layer-nested">
+              <div style="font-family:var(--font-mono); font-size:10px; color:var(--ink-muted);">BASIC PRECISION (BP)</div>
+              <div class="metric-val" id="sol-out-bp" style="font-size:1.05rem;">Rp 431.034.483</div>
+              <div style="font-size:11px; color:var(--ink-muted);">Faktor 0-err × I</div>
+            </div>
+          </div>
+          <div class="layer-nested" style="font-family:var(--font-mono); font-size:12px; display:flex; flex-direction:column; gap:5px;">
+            <div style="display:flex; justify-content:space-between;"><span>Salah Saji Faktual (Key Item &ge; I):</span><strong id="sol-out-fact">Rp 166.500.000</strong></div>
+            <div style="display:flex; justify-content:space-between;"><span>Upper Misstatement Bound (UMB):</span><strong id="sol-out-umb" style="color:var(--error);">Rp 597.534.483</strong></div>
+            <div style="display:flex; justify-content:space-between; border-top:1px solid var(--outline); padding-top:5px;"><span>Tolerable Misstatement (TM):</span><strong id="sol-out-tm">Rp 432.000.000</strong></div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:11.5px; margin-bottom:4px;">
+              <span>Rasio UMB terhadap TM:</span>
+              <strong id="sol-ratio-txt">138,3%</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill" id="sol-bar" style="width:100%; background:var(--error);"></div></div>
+          </div>
+          <div class="layer-nested" id="sol-narrative" style="font-size:12.5px;"></div>
+        </div>
+      </div>
+
+      <!-- SIM 2: DIFFERENCE ESTIMATION (PT NDU / VARIABLES) -->
+      <div id="sim-ndu" class="grid-12 hidden">
+        <div class="layer">
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--primary); font-weight:700; margin-bottom:8px;">SIMULATOR DIFFERENCE ESTIMATION (SENSITIVITAS VARIABEL)</div>
+          <div class="field"><label>Jumlah Akun / Faktur Populasi (N):</label><input type="number" id="de-N" value="250" oninput="calcDiffEst()"/></div>
+          <div class="field"><label>Ukuran Sampel Diuji (n):</label><input type="number" id="de-n" value="50" oninput="calcDiffEst()"/></div>
+          <div class="field"><label>Rata-Rata Selisih Sampel e&#772; (Rp):</label><input type="number" id="de-ebar" value="180000" oninput="calcDiffEst()"/></div>
+          <div class="field"><label>Standar Deviasi Selisih SD (Rp):</label><input type="number" id="de-sd" value="520000" oninput="calcDiffEst()"/></div>
+          <div class="field"><label>Tolerable Misstatement / TM (Rp — Default NDU):</label><input type="number" id="de-tm" value="51375000" oninput="calcDiffEst()"/></div>
+          <div class="field">
+            <label>Tingkat ARIA (Z-Score):</label>
+            <select id="de-z" onchange="calcDiffEst()">
+              <option value="1.96" selected>5% ARIA (Z = 1,96)</option>
+              <option value="1.645">10% ARIA (Z = 1,645 dua sisi / 1,28 satu sisi)</option>
+              <option value="1.28">10% ARIA Satu Sisi (Z = 1,28)</option>
+            </select>
+          </div>
+        </div>
+        <div class="layer" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="section-head" style="border-bottom:1px solid var(--outline-soft); padding-bottom:8px;">
+            <h3 style="font-size:0.95rem;">Hasil Estimasi Selisih (Difference Estimation)</h3>
+            <span id="de-badge" class="status-pill status-err">DITOLAK</span>
+          </div>
+          <div class="grid-3">
+            <div class="layer-nested"><div style="font-family:var(--font-mono); font-size:10px; color:var(--ink-muted);">POINT ESTIMATE (&Ecirc;)</div><div class="metric-val" id="de-out-pe" style="font-size:1.05rem;">Rp 0</div></div>
+            <div class="layer-nested"><div style="font-family:var(--font-mono); font-size:10px; color:var(--ink-muted);">PRECISION (CPI)</div><div class="metric-val" id="de-out-cpi" style="font-size:1.05rem;">Rp 0</div></div>
+            <div class="layer-nested"><div style="font-family:var(--font-mono); font-size:10px; color:var(--ink-muted);">BATAS ATAS (UPPER)</div><div class="metric-val" id="de-out-up" style="font-size:1.05rem;">Rp 0</div></div>
+          </div>
+          <div class="layer-nested" id="de-desc" style="font-size:12.5px;"></div>
+        </div>
+      </div>
+
+      <!-- SIM 3: AICPA FAST CALCULATOR -->
+      <div id="sim-aicpa" class="grid-12 hidden">
+        <div class="layer">
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--primary); font-weight:700; margin-bottom:8px;">KALKULATOR UKURAN SAMPEL NONSTATISTIK (AICPA GUIDE)</div>
+          <div class="field"><label>Saldo Populasi Disampling (Setelah Key Items dikeluarkan, Rp):</label><input type="number" id="ai-pop" value="3500000000" oninput="calcAICPA()"/></div>
+          <div class="field"><label>Tolerable Misstatement / TM (Rp):</label><input type="number" id="ai-tm" value="432000000" oninput="calcAICPA()"/></div>
+          <div class="field">
+            <label>Confidence Factor (Faktor Keyakinan):</label>
+            <select id="ai-fac" onchange="calcAICPA()">
+              <option value="3" selected>3,0 — Risiko Salah Terima Rendah / 5% (CR High)</option>
+              <option value="2">2,0 — Risiko Salah Terima Sedang / 14% (CR Moderate)</option>
+              <option value="1">1,0 — Risiko Salah Terima Tinggi / 37% (CR Low)</option>
+            </select>
+          </div>
+        </div>
+        <div class="layer" style="display:flex; flex-direction:column; gap:14px;">
+          <h3 style="font-size:0.95rem; border-bottom:1px solid var(--outline-soft); padding-bottom:8px;">Rekomendasi Ukuran Sampel Nonstatistik Minimum</h3>
+          <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap;">
+            <div class="layer-nested" style="min-width:160px; text-align:center;">
+              <div style="font-family:var(--font-mono); font-size:11px; color:var(--ink-muted);">UKURAN SAMPEL (n)</div>
+              <div class="metric-val" id="ai-out-n" style="font-size:2rem;">25</div>
+              <div style="font-size:11px; color:var(--ink-muted);">Akun / Faktur</div>
+            </div>
+            <div style="flex:1; font-size:12.5px; color:var(--ink-muted);" id="ai-explain"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: MATRIKS KOMPARASI METODE ==================== -->
+    <section id="panel-matrix" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="layer">
+        <h2 style="font-size:1rem; margin-bottom:6px;">Matriks Komparasi Metode Audit Sampling Pengujian Rinci Saldo (Bab 17)</h2>
+        <div style="overflow-x:auto;">
+          <table class="carbon-table">
+            <thead>
+              <tr><th>Dimensi Metodologis</th><th>Nonstatistik</th><th>Monetary Unit Sampling (MUS)</th><th>Difference Estimation</th><th>Ratio Estimation</th><th>Mean-per-Unit (MPU)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Unit Sampling</strong></td><td>Item fisik (akun/faktur)</td><td style="color:var(--primary); font-weight:700;">Setiap Rp 1 individual</td><td>Item fisik</td><td>Item fisik</td><td>Item fisik</td></tr>
+              <tr><td><strong>Distribusi Statistik</strong></td><td>Pertimbangan profesional</td><td>Poisson / Binomial</td><td>Normal (CLT)</td><td>Normal (Proporsional)</td><td>Normal Nilai Audit</td></tr>
+              <tr><td><strong>Saldo Nol / Negatif</strong></td><td>Stratifikasi manual</td><td style="color:var(--error); font-weight:700;">Tidak langsung terpilih (uji terpisah)</td><td>Ditangani langsung</td><td>Perlu kehati-hatian</td><td>Ditangani mudah</td></tr>
+              <tr><td><strong>Efisiensi Sampel</strong></td><td>Fleksibel</td><td>Sangat efisien jika sedikit/nol salah saji</td><td style="color:var(--positive); font-weight:700;">Terkecil saat banyak salah saji</td><td>Kecil saat korelasi rasio kuat</td><td>Terbesar (butuh stratifikasi)</td></tr>
+              <tr><td><strong>Penerapan Kasus P1–P4</strong></td><td>Konfirmasi saldo kecil</td><td><strong>PT NDU (C.101) &amp; PT Solaria (C.102)</strong></td><td>Simulasi sensitivitas C.102</td><td>Proyeksi persentase harga/PPN</td><td>Jika Sub-Ledger tidak andal</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: EVALUASI KONSEP & KASUS ==================== -->
+    <section id="panel-quiz" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="layer">
+        <h2 style="font-size:1rem; margin-bottom:4px;">Evaluasi Pemahaman &amp; Pengambilan Keputusan Audit Sampling (SA 530 / Bab 17)</h2>
+        <p style="font-size:12.5px; color:var(--ink-muted);">Uji ketajaman analisis atas kontinuitas kasus PT NDU &amp; PT Solaria dari Pertemuan 1–4.</p>
+      </div>
+      <div class="layer">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <strong style="font-family:var(--font-mono); font-size:11.5px; color:var(--primary);">SOAL 1 — STRATIFIKASI KEY ITEMS PT NDU</strong>
+          <span id="qb-1" class="status-pill" style="background:var(--surface-high); color:var(--ink-muted);">Belum Dijawab</span>
+        </div>
+        <p style="font-size:13px; margin-bottom:8px;">Seluruh 7 pelanggan aktif PT NDU memiliki saldo Rp 120 jt–Rp 450 jt, sedangkan Tolerable Misstatement (TM) sebesar Rp 51.375.000. Bagaimana perlakuan audit yang tepat menurut MUS / Bab 17?</p>
+        <label class="quiz-opt"><input type="radio" name="q1" onclick="ansQ(1,'A','C')"> A. Tetap memilih 2 pelanggan secara acak agar hemat biaya.</label>
+        <label class="quiz-opt"><input type="radio" name="q1" onclick="ansQ(1,'B','C')"> B. Menaikkan TM menjadi Rp 500 jt supaya tidak semua akun terpilih.</label>
+        <label class="quiz-opt"><input type="radio" name="q1" onclick="ansQ(1,'C','C')"> C. Seluruh 7 akun aktif diperlakukan sebagai Key Items (uji 100%) sehingga salah saji faktual langsung diketahui tanpa risiko sampling.</label>
+        <div id="qf-1" class="hidden" style="margin-top:8px; padding:8px 10px; font-size:12px; font-family:var(--font-mono);"></div>
+      </div>
+
+      <div class="layer">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <strong style="font-family:var(--font-mono); font-size:11.5px; color:var(--primary);">SOAL 2 — DAMPAK GAGAL TOC P2 KE TDB P4 (PT SOLARIA)</strong>
+          <span id="qb-2" class="status-pill" style="background:var(--surface-high); color:var(--ink-muted);">Belum Dijawab</span>
+        </div>
+        <p style="font-size:13px; margin-bottom:8px;">Pada Pertemuan 2, pengujian atribut PT Solaria menghasilkan CUER 9,41% (&gt; TER 6,0%). Apa dampaknya terhadap parameter ARIA dan ukuran sampel MUS pada Pertemuan 4?</p>
+        <label class="quiz-opt"><input type="radio" name="q2" onclick="ansQ(2,'A','A')"> A. ARIA diturunkan (misal menjadi 5%, faktor 3,00) sehingga ukuran sampel MUS meningkat dari 67 menjadi 87 unit moneter.</label>
+        <label class="quiz-opt"><input type="radio" name="q2" onclick="ansQ(2,'B','A')"> B. ARIA dinaikkan menjadi 20% sehingga sampel MUS berkurang drastis.</label>
+        <label class="quiz-opt"><input type="radio" name="q2" onclick="ansQ(2,'C','A')"> C. Pengujian rincian saldo (TDB) dapat ditiadakan seluruhnya.</label>
+        <div id="qf-2" class="hidden" style="margin-top:8px; padding:8px 10px; font-size:12px; font-family:var(--font-mono);"></div>
+      </div>
+    </section>
+
+    <footer>
+      <div><strong>Arsitektur Audit Sampling — Pertemuan 4 (Bab 17)</strong> | Disusun oleh: An'nisa Rahmi (S1 Akuntansi, Universitas Diponegoro)</div>
+      <div style="font-family:var(--font-mono);">SA 530 • SA 505 • PSAK 72 • Kontinuitas KKP A.100 → C.100</div>
+    </footer>
+  </div>
+
+  <script>
+    const NODE_DATA = {
+      'node-objective': {
+        badge: 'LANGKAH 1 & 2 [PERENCANAAN]',
+        title: 'Tujuan Uji Rinci Saldo & Identifikasi Key Items',
+        desc: 'Menilai kewajaran saldo Piutang Usaha per tanggal neraca. Item yang melampaui TM dipisahkan untuk uji 100%. Di PT NDU, seluruh 7 akun aktif (min Rp 120 jt) > TM (Rp 51,375 jt) sehingga masuk Stratum 100%.',
+        formula: 'Objektif: Saldo Buku Audited ≈ Nilai Realisasi Bersih (PSAK 71 & 72)',
+        outputs: ['Memo Tujuan Program Audit TDB (KKP C.100).', 'Daftar Key Items di atas TM (7 akun PT NDU; 4 pelanggan utama PT Solaria).', 'Pemisahan fokus pengujian eksistensi vs kelengkapan.']
+      },
+      'node-population': {
+        badge: 'LANGKAH 3, 4, 5 [DEFINISI POPULASI]',
+        title: 'Definisi Salah Saji, Populasi, & Unit Sampling',
+        desc: 'Memastikan Sub-Ledger tie-in ke Buku Besar (NDU: Rp 1,85 M; Solaria: Rp 12,5 M). Membedakan kesalahan klien (Sham Sales, Cutoff, Retur Fiktif) dari perbedaan waktu (timing difference).',
+        formula: 'Unit Sampling Nonstatistik = Akun Pelanggan | Unit Sampling MUS = Rp 1 Individual',
+        outputs: ['Verifikasi Detail Tie-In Sub-Ledger vs GL (Selisih = Rp 0).', 'Stratifikasi populasi berdasarkan nilai saldo & umur piutang.', 'Pedoman identifikasi salah saji bagi tim lapangan.']
+      },
+      'node-risk': {
+        badge: 'LANGKAH 6, 7, 8 [PARAMETER RISIKO]',
+        title: 'Penetapan TM, ARIA (5%), & Ekspektasi Salah Saji',
+        desc: 'Akibat kelemahan SoD/Lapping (P1) dan kegagalan TOC PT Solaria (P2: CUER 9,41% > TER 6,0%), Control Risk direvisi menjadi HIGH sehingga ARIA diperketat menjadi 5% (Confidence Factor = 3,00).',
+        formula: 'ARIA = f(AAR, IR, CR=High, AP) → Ditetapkan 5% (Confidence Level 95%)',
+        outputs: ['Matriks Penilaian Risiko Substantif KKP C.100.', 'TM PT NDU = Rp 51.375.000 | TM Benchmark PT Solaria = Rp 432.000.000.', 'Dokumentasi jembatan risiko dari Bab 15 ke Bab 17.']
+      },
+      'node-samplesize': {
+        badge: 'LANGKAH 9 [ALGORITMA UTAMA]',
+        title: 'Kalkulasi Ukuran Sampel Awal (n)',
+        desc: 'Menghitung ukuran sampel untuk membatasi risiko salah terima (ARIA). PT Solaria meningkat dari 67 unit (ARIA 10%) menjadi 87 unit moneter (ARIA 5%) akibat kegagalan TOC P2.',
+        formula: 'n = ceil((Populasi Tercatat × Confidence Factor) / TM)',
+        outputs: ['KKP C.101 — MUS PT NDU (n teoretis 109 → 100% Key Items).', 'KKP C.102 — MUS PT Solaria (n = 87, Interval Rp 143,68 jt).', 'Perbandingan efisiensi MUS vs Nonstatistik AICPA.']
+      },
+      'node-selection': {
+        badge: 'LANGKAH 10 [SELEKSI]',
+        title: 'Ekstraksi Sampel Populasi (PPS / Stratified)',
+        desc: 'Memilih unit sampel secara sistematis berbasis interval moneter atau acak terstratifikasi. Auditor memegang kendali penuh atas pemilihan sampel tanpa intervensi manajemen.',
+        formula: 'Interval I = Total Populasi / n  |  Random Start ∈ [1, I]',
+        outputs: ['Daftar nomor akun & faktur terpilih dalam sampel.', 'Penolakan tegas terhadap permintaan replace sampel (SA 530).', 'Kontrol surat konfirmasi langsung oleh auditor.']
+      },
+      'node-procedures': {
+        badge: 'LANGKAH 11 [PENGUJIAN LAPANGAN]',
+        title: 'Konfirmasi Positif (SA 505) & Prosedur Alternatif',
+        desc: 'Mengirim konfirmasi positif ke debitur. Bila tidak kembali, lakukan pemeriksaan penerimaan kas pasca-neraca (subsequent cash receipts) dan vouching faktur ke Surat Jalan (Bill of Lading).',
+        formula: 'Nilai Audit = Konfirmasi Sah / (Subsequent Cash + Bukti Pengiriman Valid)',
+        outputs: ['Rekapitulasi jawaban konfirmasi piutang.', 'Hasil vouching dokumen INV-9903, INV-9904, & INV-2024-00803.', 'Tracing BL-5504 untuk menguji kelengkapan (Completeness).']
+      },
+      'node-misstatement-eval': {
+        badge: 'TEMUAN MONETER',
+        title: 'Kompilasi Selisih Faktual Sampel',
+        desc: 'Mengompilasi seluruh selisih moneter: PT NDU mencatat Overstatement Rp 760 jt (INV-9903 Rp 450 jt + INV-9904 Rp 310 jt) dan Understatement Rp 275 jt (MC-402 Rp 95 jt + BL-5504 Rp 180 jt).',
+        formula: 'Salah Saji Faktual = Nilai Tercatat Buku - Nilai Teraudit',
+        outputs: ['Jadwal Tainting & Salah Saji KKP C.101.', 'Klasifikasi temuan PT Solaria (INV-2024-00803 Rp 166,5 jt tanpa SJL).', 'Pemisahan timing difference vs client error.']
+      },
+      'node-generalize': {
+        badge: 'LANGKAH 12 [GENERALISASI]',
+        title: 'Proyeksi Salah Saji & Allowance for Sampling Risk',
+        desc: 'Menghitung batas atas salah saji (UMB) yang menggabungkan Projected Misstatement, Basic Precision (3,00 × I), dan Incremental Allowance. Pada Key Items yang diuji 100%, Sampling Risk = Rp 0.',
+        formula: 'UMB = Factual Key Items + Projected Non-Key + Basic Precision + Incremental',
+        outputs: ['KKP C.101: UMB Overstatement PT NDU = Rp 760.000.000.', 'KKP C.102: Basic Precision PT Solaria = Rp 431.034.483 (sebelum temuan).', 'Interval keyakinan dua sisi pada Variables Sampling.']
+      },
+      'node-analyze': {
+        badge: 'LANGKAH 13 [ANALISIS KUALITATIF]',
+        title: 'Analisis Akar Masalah & Risiko Kecurangan (SA 240)',
+        desc: 'Menilai indikasi kecurangan atau kelemahan pengendalian sistemik: perangkapan fungsi Sdri. Rina (Lapping), penjualan fiktif akhir tahun, serta seluruh pelanggan PT Solaria melampaui batas limit kredit.',
+        formula: 'Evaluasi Kualitatif: Error Klerikal ≠ Fraud Sistemik / Management Override',
+        outputs: ['Audit Finding Memo & Management Letter.', 'Catatan investigasi lanjutan atas WO-088 (Rp 60 jt) & Lapping.', 'Rekomendasi pemisahan tugas & penguncian limit kredit ERP.']
+      },
+      'node-acceptability': {
+        badge: 'LANGKAH 14 [KEPUTUSAN]',
+        title: 'Keputusan Keberterimaan Populasi (UMB vs TM)',
+        desc: 'Karena UMB PT NDU (Rp 760 jt) melampaui TM (Rp 51,375 jt), populasi unaudited DITOLAK. Setelah manajemen menyetujui AJE-01 s.d. AJE-05, saldo Audited Rp 1,365 M dinyatakan wajar.',
+        formula: 'Keputusan: Terima jika UMB ≤ TM; Tolak & Usul AJE jika UMB > TM',
+        outputs: ['Update WBS & WPL KKP C.103 (Tie-In 100% P1–P4).', 'Formulasi Opini SA 700 (WTP jika AJE dibukukan; Modifikasi jika ditolak).', 'Eskalasi konfirmasi lanjutan untuk PT Solaria Jaya Utama.']
+      },
+      'node-accepted-state': {
+        badge: 'STATUS: LOLOS / AUDIT COMPLETE',
+        title: 'Saldo Akun Wajar Pasca-Penyesuaian',
+        desc: 'Setelah AJE dibukukan dan diverifikasi pada WBS/WPL (Neraca Seimbang Rp 4.590.000.000; EBT Audited Rp 610.000.000), bukti audit cukup dan tepat telah diperoleh untuk opini wajar.',
+        formula: 'Risiko Salah Saji Material Residual ≤ Batas Dapat Diterima',
+        outputs: ['Final Sign-off KKP C.100–C.103.', 'Kesiapan penerbitan Laporan Auditor Independen (SA 700).']
+      }
+    };
+
+    function switchTab(id) {
+      ['pipeline','fourteen','mus','variables','simulator','matrix','quiz'].forEach(t => {
+        document.getElementById('tab-btn-' + t).classList.toggle('is-active', t === id);
+        document.getElementById('panel-' + t).classList.toggle('hidden', t !== id);
+      });
+    }
+
+    function inspectNode(k) {
+      const d = NODE_DATA[k];
+      if (!d) return;
+      document.getElementById('insp-badge').textContent = d.badge;
+      document.getElementById('insp-title').textContent = d.title;
+      document.getElementById('insp-desc').textContent = d.desc;
+      document.getElementById('insp-formula').textContent = d.formula;
+      document.getElementById('insp-outputs').innerHTML = d.outputs.map(o => `<li>${o}</li>`).join('');
+    }
+
+    function loadSim(c) {
+      ['solaria','ndu','aicpa'].forEach(x => {
+        document.getElementById('sim-' + x).classList.toggle('hidden', x !== c);
+        document.getElementById('btn-sim-' + x).className = (x === c) ? 'btn btn-primary' : 'btn';
+      });
+    }
+
+    function fmtRp(n) {
+      const s = n < 0 ? '-' : '';
+      return s + 'Rp ' + Math.abs(Math.round(n)).toLocaleString('id-ID');
+    }
+
+    function calcSolariaMUS() {
+      const pop = parseFloat(document.getElementById('sol-pop').value) || 12500000000;
+      const tm = parseFloat(document.getElementById('sol-tm').value) || 432000000;
+      const fac = parseFloat(document.getElementById('sol-aria').value) || 3.00;
+      const err = parseFloat(document.getElementById('sol-err').value) || 0;
+
+      const n = Math.ceil((pop * fac) / tm);
+      const interval = pop / n;
+      const bp = fac * interval;
+      const umb = bp + err;
+      const ratio = (umb / tm) * 100;
+
+      document.getElementById('sol-out-n').textContent = n.toLocaleString('id-ID');
+      document.getElementById('sol-out-int').textContent = fmtRp(interval);
+      document.getElementById('sol-out-bp').textContent = fmtRp(bp);
+      document.getElementById('sol-out-fact').textContent = fmtRp(err);
+      document.getElementById('sol-out-umb').textContent = fmtRp(umb);
+      document.getElementById('sol-out-tm').textContent = fmtRp(tm);
+      document.getElementById('sol-ratio-txt').textContent = ratio.toFixed(1).replace('.', ',') + '% dari TM';
+
+      const bar = document.getElementById('sol-bar');
+      bar.style.width = Math.min(ratio, 100) + '%';
+      const ok = umb <= tm;
+      bar.style.background = ok ? 'var(--positive)' : 'var(--error)';
+      const bdg = document.getElementById('sol-badge');
+      bdg.className = ok ? 'status-pill status-ok' : 'status-pill status-err';
+      bdg.textContent = ok ? 'POPULASI DITERIMA (UMB ≤ TM)' : 'POPULASI DITOLAK (UMB > TM)';
+      document.getElementById('sol-out-umb').style.color = ok ? 'var(--positive)' : 'var(--error)';
+      document.getElementById('sol-narrative').innerHTML = ok
+        ? `<strong>Kesimpulan Audit:</strong> UMB (${fmtRp(umb)}) &le; TM (${fmtRp(tm)}). Saldo Piutang Usaha PT Solaria dapat diterima pada tingkat keyakinan terpilih.`
+        : `<strong>Kesimpulan Audit (Ditolak):</strong> UMB (${fmtRp(umb)}) melampaui TM (${fmtRp(tm)}). Auditor wajib memperluas pengujian substantif/konfirmasi atas debitur utama PT Solaria dan mengusulkan AJE atas faktur tanpa Surat Jalan (INV-2024-00803).`;
+    }
+
+    function calcDiffEst() {
+      const N = parseFloat(document.getElementById('de-N').value) || 250;
+      const n = parseFloat(document.getElementById('de-n').value) || 50;
+      const ebar = parseFloat(document.getElementById('de-ebar').value) || 0;
+      const sd = parseFloat(document.getElementById('de-sd').value) || 0;
+      const tm = parseFloat(document.getElementById('de-tm').value) || 51375000;
+      const z = parseFloat(document.getElementById('de-z').value) || 1.96;
+
+      const pe = N * ebar;
+      const cpi = N * z * (sd / Math.sqrt(n));
+      const up = pe + cpi;
+      const lo = pe - cpi;
+      const ok = Math.abs(up) <= tm && Math.abs(lo) <= tm;
+
+      document.getElementById('de-out-pe').textContent = fmtRp(pe);
+      document.getElementById('de-out-cpi').textContent = fmtRp(cpi);
+      document.getElementById('de-out-up').textContent = fmtRp(up);
+      const bdg = document.getElementById('de-badge');
+      bdg.className = ok ? 'status-pill status-ok' : 'status-pill status-err';
+      bdg.textContent = ok ? 'DITERIMA (DALAM TM)' : 'DITOLAK (MELEBIHI TM)';
+      document.getElementById('de-desc').innerHTML = `Interval Keyakinan Salah Saji: <strong>${fmtRp(lo)}</strong> s.d. <strong>${fmtRp(up)}</strong> dibandingkan TM <strong>${fmtRp(tm)}</strong>. ` +
+        (ok ? 'Kedua batas berada di dalam TM sehingga populasi dapat diterima.' : 'Batas atas/bawah melampaui TM sehingga populasi ditolak dan memerlukan koreksi AJE atau perluasan sampel.');
+    }
+
+    function calcAICPA() {
+      const pop = parseFloat(document.getElementById('ai-pop').value) || 3500000000;
+      const tm = parseFloat(document.getElementById('ai-tm').value) || 432000000;
+      const fac = parseFloat(document.getElementById('ai-fac').value) || 3;
+      const exact = (pop / tm) * fac;
+      const n = Math.ceil(exact);
+      document.getElementById('ai-out-n').textContent = n.toLocaleString('id-ID');
+      document.getElementById('ai-explain').innerHTML = `<strong>Perhitungan AICPA:</strong> n = (${fmtRp(pop)} / ${fmtRp(tm)}) × ${fac} = <strong>${exact.toFixed(2)}</strong> → dibulatkan ke atas menjadi <strong>${n} item sampel</strong> (di luar Key Items yang diuji 100%).`;
+    }
+
+    function ansQ(num, sel, cor) {
+      const b = document.getElementById('qb-' + num);
+      const f = document.getElementById('qf-' + num);
+      f.classList.remove('hidden');
+      const right = sel === cor;
+      b.className = right ? 'status-pill status-ok' : 'status-pill status-err';
+      b.textContent = right ? 'BENAR' : 'KURANG TEPAT';
+      f.style.background = right ? 'var(--positive-bg)' : 'var(--error-bg)';
+      f.style.color = right ? 'var(--positive)' : 'var(--error)';
+      if (num === 1) {
+        f.textContent = right
+          ? 'Tepat! Item yang melebihi TM / Sampling Interval masuk Stratum 100% (Key Items) sehingga diperiksa penuh dan salah saji faktualnya langsung dikoreksi tanpa sampling risk.'
+          : 'Kurang tepat. Auditor tidak boleh menaikkan TM secara arbitrer atau mengabaikan akun material yang melebihi TM.';
+      } else {
+        f.textContent = right
+          ? 'Tepat! Gagalnya TOC (CUER 9,41% > TER 6,0%) memaksa Control Risk naik ke High, sehingga ARIA diturunkan ke 5% (faktor 3,00) dan sampel MUS naik dari 67 ke 87 unit.'
+          : 'Kurang tepat. Pengendalian yang tidak efektif justru menuntut penurunan ARIA dan perluasan sampel pengujian substantif (TDB).';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      calcSolariaMUS();
+      calcDiffEst();
+      calcAICPA();
+    });
+  </script>
+</body>
+</html>

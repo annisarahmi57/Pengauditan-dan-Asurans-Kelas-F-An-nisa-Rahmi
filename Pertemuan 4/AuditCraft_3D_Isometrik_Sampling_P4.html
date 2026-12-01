@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuditCraft 3D Isometric Sampling Builder — Pertemuan 4 (An'nisa Rahmi)</title>
+  <style>
+    :root {
+      --bg: #120f1c;
+      --panel: #1d1830;
+      --panel-inner: #151124;
+      --lilac: #a78bfa;
+      --lilac-deep: #7c3aed;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --blue: #38bdf8;
+      --text: #f5f3ff;
+      --muted: #a69ec4;
+      --border: #332b54;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at top right, #281e4a 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { font-size: 1.3rem; color: var(--lilac); }
+    header p { font-size: 0.83rem; color: var(--muted); margin-top: 2px; }
+    .switcher { display: flex; gap: 6px; background: var(--panel-inner); padding: 4px; border-radius: 9px; border: 1px solid var(--border); }
+    .sw-btn {
+      background: transparent; color: var(--muted); border: none; padding: 7px 14px;
+      border-radius: 7px; font-weight: 600; font-size: 0.82rem; cursor: pointer;
+    }
+    .sw-btn.active { background: var(--lilac-deep); color: #fff; }
+
+    .layout { display: grid; grid-template-columns: 1.75fr 1.25fr; gap: 16px; }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+
+    .stage-card, .ctrl-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .stage-top {
+      display: flex; justify-content: space-between; font-family: monospace; font-size: 0.78rem; color: var(--muted);
+      border-bottom: 1px dashed var(--border); padding-bottom: 8px;
+    }
+    svg { width: 100%; height: auto; max-height: 460px; filter: drop-shadow(0 16px 22px rgba(0,0,0,0.5)); }
+    .tower { cursor: pointer; transition: transform 0.25s ease, filter 0.2s ease; }
+    .tower:hover { filter: brightness(1.2); transform: translateY(-5px); }
+    .tower.active { filter: brightness(1.3) drop-shadow(0 0 12px rgba(167,139,250,0.7)); transform: translateY(-7px); }
+
+    .detail-box {
+      background: var(--panel-inner); border: 1px solid var(--lilac); border-left: 4px solid var(--lilac);
+      border-radius: 10px; padding: 13px 15px;
+    }
+    .detail-box h3 { color: var(--amber); font-size: 0.95rem; margin-bottom: 5px; }
+    .detail-box p { font-size: 0.83rem; color: #ddd6fe; line-height: 1.5; }
+
+    .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+    .ctrl-group label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    input[type="range"], select {
+      width: 100%; accent-color: var(--lilac);
+      background: var(--panel-inner); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 7px 9px; font-size: 0.83rem;
+    }
+    .readout {
+      background: #0d0a16; border: 1px solid var(--lilac-deep); border-radius: 10px;
+      padding: 13px; font-family: monospace; display: flex; flex-direction: column; gap: 7px;
+    }
+    .r-row { display: flex; justify-content: space-between; font-size: 0.82rem; gap: 8px; }
+    .r-row.sep { border-top: 1px solid #2b2347; padding-top: 7px; }
+    .pill { padding: 2px 8px; border-radius: 5px; font-weight: 700; font-size: 0.78rem; }
+    .pill-ok { background: #064e3b; color: var(--green); }
+    .pill-err { background: #7f1d1d; color: #fecaca; }
+    footer { text-align: center; font-size: 0.76rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AUDITCRAFT 3D — ISOMETRIC SAMPLING BUILDER (BAB 17)</h1>
+      <p>Visualisasi 3D Stratifikasi Populasi, Key Items (100%), &amp; Monetary Unit Sampling (MUS) — KKP Indeks C.100–C.103</p>
+    </div>
+    <div class="switcher">
+      <button class="sw-btn active" id="swNdu" onclick="setClient('ndu')">PT NDU (P1/P3 — Rp 1,85 M)</button>
+      <button class="sw-btn" id="swSol" onclick="setClient('sol')">PT Solaria (P2 — Rp 12,5 M)</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="stage-card">
+      <div class="stage-top">
+        <span id="isoFigTitle" style="color:var(--lilac); font-weight:700;">3D ISOMETRIC STRATA BOARD — PT NUSANTARA DISTRIBUSI UTAMA</span>
+        <span id="isoStdTitle">KKP C.101 | TM Rp 51,375 JT | ARIA 5%</span>
+      </div>
+
+      <svg viewBox="0 0 820 460" id="isoBoard">
+        <defs>
+          <linearGradient id="boardTop" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2a2247"/>
+            <stop offset="100%" stop-color="#171329"/>
+          </linearGradient>
+        </defs>
+        <!-- Isometric Platform -->
+        <polygon points="90,260 410,105 730,260 410,415" fill="url(#boardTop)" stroke="#5b4d8a" stroke-width="2.5"/>
+        <polygon points="90,260 410,415 410,440 90,285" fill="#141026"/>
+        <polygon points="730,260 410,415 410,440 730,285" fill="#0b0817"/>
+        <!-- Grid lines -->
+        <path d="M 195,209 L 515,364 M 300,158 L 620,313 M 195,311 L 515,156 M 300,362 L 620,207" stroke="#372e5c" stroke-width="1" stroke-dasharray="4 4"/>
+        <!-- Dynamic 3D Isometric Towers injected by JS -->
+        <g id="towersLayer"></g>
+      </svg>
+
+      <div class="detail-box">
+        <h3 id="towerTitle">Klik menara pelanggan 3D untuk menginspeksi saldo &amp; tainting</h3>
+        <p id="towerDesc">Setiap blok 3D merepresentasikan saldo piutang pelanggan secara proporsional terhadap nilai rupiahnya (konsep Probability Proportional to Size / MUS). Warna merah menandakan anomali overstatement/temuan audit, ungu menandakan saldo wajar/understatement, dan amber menandakan risiko over-limit/lapping.</p>
+      </div>
+    </div>
+
+    <div class="ctrl-card">
+      <h2 style="font-size:1rem; color:var(--lilac); border-bottom:1px solid var(--border); padding-bottom:8px;">Panel Kontrol Sampling Builder (Bab 17)</h2>
+
+      <div class="ctrl-group">
+        <label>Tingkat ARIA (Risiko Salah Terima — Beta Risk):</label>
+        <select id="ariaSel" onchange="rebuild()">
+          <option value="3.00" selected>5% ARIA (Confidence Factor = 3,00 — CR High)</option>
+          <option value="2.31">10% ARIA (Confidence Factor = 2,31 — CR Moderate)</option>
+          <option value="1.90">15% ARIA (Confidence Factor = 1,90 — CR Low)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label>Tolerable Misstatement / TM: <span id="tmLbl" style="color:var(--amber);">Rp 51.375.000</span></label>
+        <input type="range" id="tmSlider" min="30000000" max="600000000" step="5000000" value="51375000" oninput="rebuild()"/>
+      </div>
+
+      <div class="readout">
+        <div class="r-row"><span>Populasi Tercatat (Book):</span><strong id="rBook">Rp 1.850.000.000</strong></div>
+        <div class="r-row"><span>Ukuran Sampel MUS (n):</span><strong id="rN" style="color:var(--blue);">109 unit</strong></div>
+        <div class="r-row"><span>Sampling Interval (I):</span><strong id="rInt" style="color:var(--lilac);">Rp 16.972.477</strong></div>
+        <div class="r-row"><span>Akun Key Items (&ge; Interval):</span><strong id="rKey" style="color:var(--amber);">7 dari 7 akun (100%)</strong></div>
+        <div class="r-row sep"><span>Overstatement Faktual:</span><strong id="rOver" style="color:var(--red);">Rp 760.000.000</strong></div>
+        <div class="r-row"><span>Understatement Faktual:</span><strong id="rUnder" style="color:var(--green);">(Rp 275.000.000)</strong></div>
+        <div class="r-row"><span>Upper Misstatement Bound:</span><strong id="rUmb" style="color:var(--red);">Rp 760.000.000</strong></div>
+        <div class="r-row sep"><span>Keputusan Populasi:</span><span id="rStatus" class="pill pill-err">DITOLAK → AJE WAJIB</span></div>
+      </div>
+
+      <div style="background:var(--panel-inner); border:1px solid var(--border); border-radius:9px; padding:11px; font-size:0.79rem; color:var(--muted); line-height:1.45;">
+        <strong style="color:#ddd6fe;">Jembatan Kontinuitas P1–P4:</strong><br>
+        • <strong>PT NDU (P1/P3):</strong> Saldo Piutang Audited pasca AJE-01,02,03,05 = <strong>Rp 1.365.000.000</strong> (EBT Audited Rp 610 jt, Neraca seimbang Rp 4,59 M).<br>
+        • <strong>PT Solaria (P2):</strong> Kegagalan TOC (CUER 9,41% &gt; TER 6,0%) memaksa eskalasi ARIA ke <strong>5%</strong> (n = 87 unit moneter, semua 4 pelanggan utama melebihi limit kredit &amp; interval).
+      </div>
+    </div>
+  </div>
+
+  <footer>AuditCraft 3D Isometric Sampling Builder — Pertemuan 4 | An'nisa Rahmi (Pengauditan &amp; Asurans 2) | 100% Offline Interactive HTML</footer>
+
+  <script>
+    let client = 'ndu';
+    const CLIENTS = {
+      ndu: {
+        title: '3D ISOMETRIC STRATA BOARD — PT NUSANTARA DISTRIBUSI UTAMA (2023)',
+        std: 'KKP C.101 | TM Default Rp 51.375.000 | Sub-Ledger Tie-In Rp 1,85 M',
+        book: 1850000000,
+        defaultTm: 51375000,
+        tmMin: 25000000, tmMax: 200000000, tmStep: 1375000,
+        overFactual: 760000000,
+        underFactual: 275000000,
+        allKey: true,
+        items: [
+          { id:'CUST-002', name:'PT Fiktif Jaya', val:450000000, color:'#ef4444', dark:'#991b1b', side:'#dc2626', x:260, y:230, info:'Book Rp 450 jt | Audit Rp 0 (Tainting 100%). Penjualan fiktif INV-9903 tanpa Bill of Lading → AJE-01.' },
+          { id:'CUST-006', name:'PT Kirana Utama', val:310000000, color:'#f87171', dark:'#991b1b', side:'#dc2626', x:360, y:185, info:'Book Rp 310 jt | Audit Rp 0 (Tainting 100%). Pelanggaran Cutoff INV-9904 kirim 4 Jan 2024 → AJE-02.' },
+          { id:'CUST-008', name:'Pelanggan Lain', val:335000000, color:'#a78bfa', dark:'#5b21b6', side:'#7c3aed', x:470, y:220, info:'Book Rp 335 jt | Audit Rp 335 jt (Valid / Komposisi Normal).' },
+          { id:'CUST-001', name:'Toko Elektro', val:240000000, color:'#34d399', dark:'#065f46', side:'#059669', x:565, y:265, info:'Book Rp 240 jt | Audit Rp 240 jt (Valid — INV-9902 & BL-5502).' },
+          { id:'CUST-005', name:'Pelanggan B', val:210000000, color:'#fbbf24', dark:'#92400e', side:'#d97706', x:455, y:305, info:'Book Rp 210 jt | Terdampak skema Lapping Sdri. Rina (pelunasan dialihkan ke Pelanggan A).' },
+          { id:'CUST-003', name:'PT Bina Sejahtera', val:185000000, color:'#38bdf8', dark:'#075985', side:'#0284c7', x:345, y:325, info:'Book Rp 185 jt | Audit Rp 280 jt (Understated Rp 95 jt akibat Memo Kredit fiktif MC-402 → AJE-05).' },
+          { id:'CUST-004', name:'Pelanggan A', val:120000000, color:'#fbbf24', dark:'#92400e', side:'#d97706', x:235, y:295, info:'Book Rp 120 jt | Terdampak Lapping penerimaan kas (CR-1102 Rp 85 jt; SoD lemah Sdri. Rina).' }
+        ]
+      },
+      sol: {
+        title: '3D ISOMETRIC STRATA BOARD — PT SOLARIA JAYA UTAMA (2024)',
+        std: 'KKP C.102 | TM Benchmark Rp 432 jt | Eskalasi ARIA 5% Pasca-TOC P2',
+        book: 12500000000,
+        defaultTm: 432000000,
+        tmMin: 200000000, tmMax: 1000000000, tmStep: 16000000,
+        overFactual: 166500000,
+        underFactual: 0,
+        allKey: false,
+        items: [
+          { id:'CUST-002', name:'PT Mitra Nusantara', val:4200000000, color:'#fbbf24', dark:'#92400e', side:'#d97706', x:340, y:215, info:'Book Rp 4,2 M vs Limit Rp 1,0 M (OVER LIMIT 4,2x). Temuan P2: INV-2024-00802 (Rp 280 jt) tanpa paraf Manajer Kredit.' },
+          { id:'CUST-001', name:'PT Megah Retail', val:3500000000, color:'#fbbf24', dark:'#92400e', side:'#d97706', x:465, y:215, info:'Book Rp 3,5 M vs Limit Rp 1,0 M (OVER LIMIT 3,5x). Temuan P2: INV-2024-00801 (Rp 320 jt) tanpa paraf Manajer Kredit.' },
+          { id:'CUST-003', name:'PT Surya Abadi', val:2800000000, color:'#a78bfa', dark:'#5b21b6', side:'#7c3aed', x:530, y:295, info:'Book Rp 2,8 M vs Limit Rp 800 jt (OVER LIMIT 3,5x). Sampel INV-2024-00804 valid & terotorisasi.' },
+          { id:'CUST-004', name:'PT Buana Agung', val:2000000000, color:'#ef4444', dark:'#991b1b', side:'#dc2626', x:290, y:300, info:'Book Rp 2,0 M vs Limit Rp 500 jt (OVER LIMIT 4,0x). ANOMALI KRITIS: INV-2024-00803 (Rp 166,5 jt inc. PPN) TIDAK MEMILIKI Surat Jalan SJL-2024-0803!' }
+        ]
+      }
+    };
+
+    function fmtRp(v) { return (v < 0 ? '-' : '') + 'Rp ' + Math.abs(Math.round(v)).toLocaleString('id-ID'); }
+
+    function setClient(c) {
+      client = c;
+      document.getElementById('swNdu').classList.toggle('active', c === 'ndu');
+      document.getElementById('swSol').classList.toggle('active', c === 'sol');
+      const cfg = CLIENTS[c];
+      document.getElementById('isoFigTitle').textContent = cfg.title;
+      document.getElementById('isoStdTitle').textContent = cfg.std;
+      const sl = document.getElementById('tmSlider');
+      sl.min = cfg.tmMin; sl.max = cfg.tmMax; sl.step = cfg.tmStep; sl.value = cfg.defaultTm;
+      rebuild();
+      selectTower(0);
+    }
+
+    function drawTowers(interval) {
+      const cfg = CLIENTS[client];
+      const maxVal = Math.max(...cfg.items.map(i => i.val));
+      const layer = document.getElementById('towersLayer');
+      layer.innerHTML = '';
+
+      cfg.items.forEach((it, idx) => {
+        const h = Math.max(36, Math.round((it.val / maxVal) * 145));
+        const w = 34;
+        const x = it.x, y = it.y;
+        const topY = y - h;
+        const isKey = it.val >= interval;
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'tower');
+        g.setAttribute('id', 'tw-' + idx);
+        g.onclick = () => selectTower(idx);
+
+        // Top face, Left face, Right face (isometric prism)
+        g.innerHTML = `
+          <polygon points="${x},${topY - 17} ${x+w},${topY} ${x},${topY+17} ${x-w},${topY}" fill="${it.color}" stroke="#f5f3ff" stroke-width="0.8"/>
+          <polygon points="${x-w},${topY} ${x},${topY+17} ${x},${y+17} ${x-w},${y}" fill="${it.side}"/>
+          <polygon points="${x+w},${topY} ${x},${topY+17} ${x},${y+17} ${x+w},${y}" fill="${it.dark}"/>
+          <text x="${x}" y="${topY - 24}" text-anchor="middle" fill="#f5f3ff" font-size="10.5" font-weight="bold">${it.name}</text>
+          <text x="${x}" y="${y + 32}" text-anchor="middle" fill="${isKey ? '#fbbf24' : '#cbd5e1'}" font-size="9.5" font-family="monospace">${isKey ? '★ KEY ITEM' : 'SAMPLED'}</text>
+        `;
+        layer.appendChild(g);
+      });
+    }
+
+    function selectTower(idx) {
+      const cfg = CLIENTS[client];
+      const it = cfg.items[idx];
+      document.querySelectorAll('.tower').forEach((el, i) => el.classList.toggle('active', i === idx));
+      document.getElementById('towerTitle').textContent = `${it.id} — ${it.name} (${fmtRp(it.val)})`;
+      document.getElementById('towerDesc').textContent = it.info;
+    }
+
+    function rebuild() {
+      const cfg = CLIENTS[client];
+      const tm = parseFloat(document.getElementById('tmSlider').value);
+      const fac = parseFloat(document.getElementById('ariaSel').value);
+      document.getElementById('tmLbl').textContent = fmtRp(tm);
+
+      const n = Math.ceil((cfg.book * fac) / tm);
+      const interval = cfg.book / n;
+      const keyCount = cfg.items.filter(i => i.val >= interval).length;
+      const bp = cfg.allKey ? 0 : fac * interval;
+      const umb = cfg.overFactual + bp;
+      const ok = umb <= tm;
+
+      document.getElementById('rBook').textContent = fmtRp(cfg.book);
+      document.getElementById('rN').textContent = n + ' unit moneter';
+      document.getElementById('rInt').textContent = fmtRp(interval);
+      document.getElementById('rKey').textContent = `${keyCount} dari ${cfg.items.length} akun`;
+      document.getElementById('rOver').textContent = fmtRp(cfg.overFactual);
+      document.getElementById('rUnder').textContent = cfg.underFactual > 0 ? '(' + fmtRp(cfg.underFactual) + ')' : 'Rp 0';
+      document.getElementById('rUmb').textContent = fmtRp(umb);
+      const st = document.getElementById('rStatus');
+      st.className = ok ? 'pill pill-ok' : 'pill pill-err';
+      st.textContent = ok ? 'POPULASI DITERIMA' : 'DITOLAK → AJE / PERLUAS';
+
+      drawTowers(interval);
+    }
+
+    window.onload = () => setClient('ndu');
+  </script>
+</body>
+</html>
